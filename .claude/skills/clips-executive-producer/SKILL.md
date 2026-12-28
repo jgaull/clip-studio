@@ -115,7 +115,8 @@ clips-media (ingest, transcripts)
    when the batch starts, and don't ask each time. `tools/archive.py <date>` (with `CLIP_BRAND`; in the Terminal panel if the drive is on the network)
    copies the whole project, so a clip can be re-edited years later (README, "Archive").
    - It must end in `STATUS: DONE`. If the drive isn't reachable, say so, and do it when it is.
-   - **Read its "recording" line.** The recording isn't copied when it's already in the recordings folder. If it says WARNING, tell the creator the clips couldn't be re-cut.
+   - **Read its "recording" line.** The recording isn't copied when it's already in the recordings folder. A brand
+     with no `recordings_dir` doesn't keep recordings, which is a choice, not a problem to raise. If it says WARNING, tell the creator the clips couldn't be re-cut.
    - Reworked a clip later? Run it again: it copies what changed and keeps the old version.
    - It only copies. Never delete the local project or recording because it's archived, unless the creator asks.
    - No `projects_backup_dir` in `brands/machine.json`: ask once where finished projects should go.

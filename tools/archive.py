@@ -4,11 +4,12 @@ Usage: tools/archive.py <date> [--dry-run]
 Goes to <projects_backup_dir>/<brand>/<date> <title>/ ("projects_backup_dir" in brands/machine.json). On a network drive, run it in the app's Terminal panel.
 
 Copies the whole project folder (finals, captions, every clip's timeline, edit log and render, transcripts, pitches), plus the brand's folder
-(caption style, fonts, notes) in _brand/ and a REBUILD.txt that says how to work on it again. The recording itself is left out when it's already in the
-brand's recordings folder; REBUILD.txt names it. If it isn't there, the recording is copied too, because nothing else would have it.
+(caption style, fonts, notes) in _brand/ and a REBUILD.txt that says how to work on it again. The recording itself:
+  brand has a recordings_dir    left out when it's already in there (REBUILD.txt names it), copied too when it isn't
+  brand has none                never copied: that brand's recordings aren't kept. REBUILD.txt says what to look for
 Every copied file is read back and compared. Safe to run again: unchanged files are skipped, nothing is ever deleted there, and a file that
 changed keeps its old version in _replaced/<time>/."""
-import fcntl, glob, hashlib, os, shutil, subprocess, sys, time
+import fcntl, glob, hashlib, json, os, shutil, subprocess, sys, time
 from _common import ROOT, brand_config, stream_dir
 import brand
 VIDEO = (".ts", ".mp4", ".mov", ".mkv", ".flv"); JUNK = (".DS_Store", "archived.txt")
@@ -42,13 +43,14 @@ def main():
     if rec:
         if not os.path.isdir(rec): sys.exit(f"recordings folder not reachable: {rec}. It has to be, to see whether the recording is safe there")
         found = [f for f in sorted(os.listdir(rec)) if date in f and not f.startswith(".")]
-    keep = [] if found or not raws else raws if len(raws) == 1 else [f for f in raws if "/original/" in f] or raws
+    keep = [] if found or not raws or not rec else raws if len(raws) == 1 else [f for f in raws if "/original/" in f] or raws
     J = [(p, r) for p, r in tree(src, ("work/raw", "work/original", "work/visual"))] + [(p, os.path.relpath(p, src)) for p in keep]
     J += [(p, os.path.join("_brand", r)) for p, r in tree(c["home"])]
     finals = [f for f in os.listdir(src) if f.lower().endswith(".mp4")]
     todo = [(p, r) for p, r in J if not same(p, os.path.join(dst, r))]; size = sum(os.path.getsize(p) for p, _ in todo)
     print(f"{name}\n  {len(finals)} finished clips; {len(J)} files, {len(todo)} to copy ({gb(size)})\n  to {dst}")
     if found: print("  recording: already in the recordings folder: " + ", ".join(found))
+    elif not rec: print("  recording: not copied, this brand's recordings aren't kept (no recordings_dir)")
     elif keep: print("  recording: NOT in a recordings folder, so it's copied too: " + ", ".join(os.path.basename(f) for f in keep))
     else: print("  recording: WARNING, not on this Mac and not in a recordings folder. The clips can be kept but not re-cut")
     if not finals: print("  note: no approved clips in this project yet")
@@ -75,7 +77,13 @@ def main():
     runs = os.path.join(W, "runs.txt"); joined = ""
     if os.path.exists(os.path.join(W, "runs.json")) and os.path.exists(runs): joined = "\nThe recording held several encoder runs. How they were joined is in work/runs.txt and work/process.log; use the same choice again."
     where = (f"In {rec}:\n" + "\n".join("    " + f for f in found)) if found else ("In this folder: " + ", ".join(os.path.relpath(f, src) for f in keep)) if keep else \
-            "Not backed up anywhere we know of. Look for the stream on its platform (work/process.log may name the download)."
+            "Not kept here. Get it again from the creator or the stream's page, if it's still up: look for the date and title above."
+    last = 0.0   # the end of the transcript tells the right download from a trimmed or re-uploaded one
+    try: last = max(s["offsets"]["to"] for s in json.load(open(os.path.join(W, "transcript.json")))["transcription"]) / 1000
+    except (OSError, ValueError, KeyError): pass
+    size1 = [f"{os.path.basename(f)}, {os.path.getsize(f):,} bytes" for f in raws]
+    if not found and not keep and size1: where += "\nThe file we worked from: " + "; ".join(size1)
+    if not found and not keep and last: where += f"\nIts last words are at {int(last // 3600)}:{int(last % 3600 // 60):02d}:{int(last % 60):02d}. If a new copy's times differ, shift every time in the edits by the difference."
     with open(os.path.join(dst, "REBUILD.txt"), "w") as h: h.write(f"""{name}
 Brand: {c['brand']}. Archived {time.strftime('%Y-%m-%d')} with clip tools version {ver} ({url or 'local copy'}).
 

@@ -262,7 +262,8 @@ audio method). The offset should be within about 10 ms everywhere.
 ## Archive (archive.py)
 
 - Goes to `<projects_backup_dir>/<brand>/<date> <title>/`: finals, captions, every clip's `timeline.otio` and `edit.txt`, transcripts, pitches, and the brand's folder in `_brand/`.
-- **The recording is left out when the brand's `recordings_dir` has a file with that date**, and `REBUILD.txt` names it. Otherwise it's copied too. Search sheets (`work/visual/`) are left out.
+- **The recording:** left out when the brand's `recordings_dir` has a file with that date (`REBUILD.txt` names it), copied too when it doesn't. A brand with no
+  `recordings_dir` doesn't keep recordings, so it's never copied. Search sheets (`work/visual/`) are left out.
 - Each file is read back from the drive and compared. Nothing there is ever deleted; a changed file's old version moves to `_replaced/<time>/`.
 - To work on it again, follow `REBUILD.txt` in the archived folder. The recording has to be brought in the same way (same encoder runs, normalized again if it was), or times won't match.
 
