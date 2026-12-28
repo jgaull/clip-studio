@@ -13,9 +13,10 @@ Style: "captions" in brands/<brand>/config.json. Sizes and positions are pixels 
 the centre of the caption block (y=1250, about 65% down, stays clear of Instagram's caption area and the
 buttons on the right). shadow is a hard drop shadow down-right in shadow_color, outline a border. margin is
 the space left on each side.
+A font file in brands/<brand>/fonts/ is used without installing it. burn stops if the font can't be found.
 Needs an ffmpeg built with libass: the default one (Homebrew ffmpeg-full) has it.
 """
-import sys, os, json, subprocess, tempfile, re
+import sys, os, json, subprocess, tempfile, re, shutil
 sys.path.insert(0, os.path.dirname(__file__)); from _common import *
 
 FFMPEG_ASS = "ffmpeg"
@@ -84,7 +85,20 @@ def burn(clean, captions, out):
         for l in lines:
             a, b, text = l.split(" ", 2)
             f.write(f"Dialogue: 0,{ts(float(a))},{ts(float(b))},BC,,0,0,0,,{POS}{text}\n")
-    subprocess.run([FFMPEG_ASS,"-v","error","-y","-i",clean,"-vf",f"subtitles={ass}",
+    # a brand can carry its own font files in brands/<brand>/fonts/, so nobody has to install them; copied next to
+    # subs.ass because a path with spaces or quotes breaks ffmpeg's filter syntax
+    vf = f"subtitles={ass}"; fonts = os.path.join(brand_config()["home"], "fonts")
+    if os.path.isdir(fonts):
+        own = os.path.join(os.path.dirname(ass), "fonts"); os.mkdir(own); vf += f":fontsdir={own}"
+        for x in os.listdir(fonts):
+            if x.lower().endswith((".ttf", ".otf", ".ttc")): shutil.copy(os.path.join(fonts, x), own)
+    # libass swaps in another font without an error when it can't find the one asked for, so check first
+    log = subprocess.run([FFMPEG_ASS,"-hide_banner","-v","verbose","-f","lavfi","-i","color=s=108x192:d=600:r=1","-vf",vf,
+                          "-f","null","-"], capture_output=True, text=True).stderr
+    m = re.search(r"fontselect: \(.*?\) -> .*, ([^,\n]+)", log); plain = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
+    if not m or not plain(m[1]).startswith(plain(CAP["font"])):
+        sys.exit(f"caption font {CAP['font']!r} not found (would use {m[1] if m else 'nothing'}): install it, or put the file in {fonts}/")
+    subprocess.run([FFMPEG_ASS,"-v","error","-y","-i",clean,"-vf",vf,
                     "-c:v","libx264","-preset","medium","-crf","19","-pix_fmt","yuv420p","-profile:v","high",
                     "-c:a","copy","-movflags","+faststart",out], check=True)
     print("wrote", out)
