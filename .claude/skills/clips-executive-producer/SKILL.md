@@ -66,6 +66,7 @@ clips-media (ingest, transcripts)
   → clips-fine-cut + clips-vertical + polish (clips-audio, clips-subtitles), straight through
                                                     → 🛑 creator gives notes (rounds) → approves the final
   → clips-social: their caption and title → scheduled. Nothing posts without their yes
+  → archive: the finished project is copied to the backup drive
 ```
 
 1. **Media.** Run clips-media **yourself in the main session**: it needs the Terminal panel for network drives, and long copies.
@@ -110,6 +111,14 @@ clips-media (ingest, transcripts)
    - `final.mp4` moves up to the project folder as `NN-slug.mp4`; the caption, if any, sits beside it as `NN-slug.txt`. The
      project folder holds only approved clips; everything else stays in `work/`.
    - `work/NN-slug/` keeps `select.mp4`, `edit.txt`, the `.map.tsv` files and `timeline.otio`. Other intermediates go to the Trash, never deleted.
+9. **Archive the project** once it's finished: every clip is approved or dropped, and the approved ones are scheduled or handed over. Put it on the task list
+   when the batch starts, and don't ask each time. `tools/archive.py <date>` (with `CLIP_BRAND`; in the Terminal panel if the drive is on the network)
+   copies the whole project, so a clip can be re-edited years later (README, "Archive").
+   - It must end in `STATUS: DONE`. If the drive isn't reachable, say so, and do it when it is.
+   - **Read its "recording" line.** The recording isn't copied when it's already in the recordings folder. If it says WARNING, tell the creator the clips couldn't be re-cut.
+   - Reworked a clip later? Run it again: it copies what changed and keeps the old version.
+   - It only copies. Never delete the local project or recording because it's archived, unless the creator asks.
+   - No `projects_backup_dir` in `brands/machine.json`: ask once where finished projects should go.
 
 ## Writer and editor
 

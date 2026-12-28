@@ -78,6 +78,7 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `setup.command [--check]` | Installs what the tools need (or just reports what's missing). |
 | `source-check.py <video>` | Whether the cutting tools can use a recording. |
 | `normalize.py <recording> [--check]` | Makes a recording fit the cutting tools, by the least change that works. Run by every ingest script. See "Source format". |
+| `archive.py <date> [--dry-run]` | Copies a finished project to the backup drive, checks every file, and writes how to rebuild it. See "Archive". |
 | `runs.py scan/sheet/pick/list` | Finds the separate encoder runs in a recorder's `.ts` and joins the ones that belong together, losslessly. Used by the `.ts` ingest scripts through `runs.sh`. See clips-media 2a. |
 | `ingest-download.command <date> "<title>" <file>` | Ingests a file on this computer: moves it to `raw/`, backs it up, makes audio.wav and the transcript. |
 | `ingest-sd.command <date> "<title>"` | Ingests a stream recorder's `.ts` from its SD card (`sd_recording` in machine.json): finds and joins encoder runs, remux from the card, backup, audio.wav, transcript. |
@@ -257,6 +258,13 @@ audio method). The offset should be within about 10 ms everywhere.
   padded 2–5 s slice of just that join: a real double shows up there too. 
 - Start-of-word test: extract from the candidate cut with `-af adelay=500,apad=pad_dur=0.5` and check that
   whisper still hears the first word.
+
+## Archive (archive.py)
+
+- Goes to `<projects_backup_dir>/<brand>/<date> <title>/`: finals, captions, every clip's `timeline.otio` and `edit.txt`, transcripts, pitches, and the brand's folder in `_brand/`.
+- **The recording is left out when the brand's `recordings_dir` has a file with that date**, and `REBUILD.txt` names it. Otherwise it's copied too. Search sheets (`work/visual/`) are left out.
+- Each file is read back from the drive and compared. Nothing there is ever deleted; a changed file's old version moves to `_replaced/<time>/`.
+- To work on it again, follow `REBUILD.txt` in the archived folder. The recording has to be brought in the same way (same encoder runs, normalized again if it was), or times won't match.
 
 ## Picture search (visual.py)
 

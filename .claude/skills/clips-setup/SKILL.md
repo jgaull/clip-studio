@@ -26,7 +26,7 @@ and draft answers for them to correct: that's quicker than a blank page. Skip an
 2. **The footage.** What do they record with, how long, landscape or vertical, what resolution and frame rate? Get one real file and run
    `tools/normalize.py --check` on it. **Do this early.** It says whether the footage fits, will be converted, or can't be used, and the process suits
    long recordings of someone talking. If their footage is something else, say plainly what works today and what would have to be built (README, "Source format").
-3. **Storage.** Where should projects live (a long recording can be 70 GB), and where are recordings backed up? Use exact paths, and check each exists.
+3. **Storage.** Where should projects live (a long recording can be 70 GB), where are recordings backed up, and where should finished projects be archived (`projects_backup_dir` in machine.json)? Use exact paths, and check each exists.
 4. **Vision.** What it is, who it's for, what the clips should showcase, the goal, the tone, what to avoid, three short videos they love and why.
 5. **How they like to work.** Phone or computer, how much detail, which checkpoints, who else approves.
 6. **Captions.** A screenshot of captions they like, theirs or someone else's.
