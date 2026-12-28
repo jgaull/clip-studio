@@ -1,0 +1,44 @@
+# Hooks (every genre)
+
+The first 3 seconds decide whether a stranger keeps watching.
+
+## How to pick one
+
+1. **Write 3–5 options** from real lines anywhere in the recording, then pick. Note the runner-up in `coverage.md`.
+2. **Start from the picture.** What's the strongest shot for the first 3 s? Pick the line that matches it. Picture, words and caption should say the same thing: watch it muted, then with sound.
+3. **Get to the point at once.** No greeting, no setup before the hook.
+4. **Make a promise the video keeps.** A hook better than the video it opens is a bait-and-switch.
+5. **Repeating a punchy line is a strength.** Shorts loop, so a line heard first and again in place smooths the loop and plants the joke. (The same *idea* in new words is padding.)
+6. **Don't tack the hook onto the end.** The loop already replays it.
+7. **Play the whole hook line**, not just its last part. If the joke reacts to a sound, open on the sound.
+8. **A face helps**: the opening frame often becomes the thumbnail. The story still comes first; don't reorder or drop the setup just to open on one.
+9. **Motion beats stillness.** Keep hook sentences short and dense.
+10. **Say in one line why**, in the script's notes.
+
+## Types
+
+- **Question the viewer already has.** Best for how-to.
+- **The punchline first**, then again in place. Best for jokes, if it doesn't spend the turn.
+- **Contrarian**: a line against what the viewer assumes.
+- **The result first**: what it looks like when it works, then how.
+- **Callout**: names who it's for.
+- **Contrast** (context → "but..." → an unexpected turn on topic), only if the real lines fall that way.
+
+If the brand has a picture proven to stop people (`brand.md`), consider opening on it.
+
+## Sources
+
+- YouTube creator blog, [Four tips to hook your viewers](https://blog.youtube/creator-and-artist-stories/four-tips-to-hook-your-viewers-on/?m=0)
+  (question, cold open).
+- vidIQ, [audience retention](https://vidiq.com/blog/post/audience-retention-secrets-youtube/): deliver the
+  title's promise; no "hey guys".
+- "How to Succeed in MrBeast Production" (leaked, authenticity unconfirmed),
+  [summary](https://www.alexanderjarvis.com/memo-how-to-succeed-in-mrbeast-production/): the opening proves
+  the video will meet its promise.
+- Kallaway (secondhand): [Modern Creator](https://moderncreator.app/2026-11-04-kallaway-how-to-create-hooks-better-than-99-of-people),
+  [Build-OS](https://build-os.com/blogs/source-analyses/kallaway-100-viral-hooks): context lean →
+  interjection → contrarian snapback; build backward from the key visual; align picture, words and text;
+  speed to value.
+- Hook types: [PlayPlay](https://playplay.com/blog/video-hooks/),
+  [Captions](https://captions.ai/blog/video-hooks-how-to-write-a-scroll-stopping-opening) (vendor blogs:
+  ignore their statistics).

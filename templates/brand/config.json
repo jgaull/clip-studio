@@ -1,0 +1,20 @@
+{
+  "name": "[FILL IN: brand name]",
+  "creator": "[FILL IN: what to call the creator]",
+  "projects_dir": "projects",
+  "recordings_dir": "",
+  "captions": {
+    "font": "Helvetica Neue",
+    "size": 80,
+    "color": "#FFFFFF",
+    "shadow_color": "#000000",
+    "shadow": 4,
+    "outline": 0,
+    "outline_color": "#000000",
+    "x": 540,
+    "y": 1250,
+    "margin": 180,
+    "max_chars": 60
+  },
+  "metricool": { "blog_id": null, "timezone": "America/Los_Angeles" }
+}

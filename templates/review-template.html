@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clip review</title>
+<meta name="claude:search" content="A review player for a short video cut. Play the video, pause at any moment and type or dictate a note, which is saved with the exact timestamp; tap a note's time to jump back to that spot. Like timecoded review comments in a video review tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- CONFIG: edit this block for each clip/version. ids stay the same across versions so notes line up. -->
+<script id="cfg" type="application/json">
+{
+  "clip": "2026-01-31/01-example-clip",
+  "title": "Example clip",
+  "version": "fine cut v1",
+  "videos": [
+    {"id": "wide", "file": "wide.mp4", "label": "16:9 fine cut", "aspect": "16/9"}
+  ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--card:light-dark(#fff,#22272b);--ink:light-dark(#111,#f2f4f5);--muted:light-dark(#4a5258,#a9b1b7);--line:light-dark(#e3e7ea,#343a3f);--red:#e8251a;--soft:light-dark(#fdecea,#3a2422)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:16px 12px 40px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}
+header{grid-column:1/-1}
+h1{margin:0;font:600 32px/1.05 "Inter Tight",Inter,sans-serif}
+.ver{color:var(--red);font-weight:600}
+header p{margin:6px 0 0;color:var(--muted);font-size:15px}
+section{background:var(--card);border-radius:12px;overflow:hidden;align-self:start}
+video{display:block;width:100%;background:#000;max-height:70vh}
+.st{padding:8px 14px 0;font-size:13px;color:var(--muted)}.st:empty{display:none}
+.pad{padding:12px 14px 16px}
+h2{margin:0;font:600 20px/1.2 "Inter Tight",Inter,sans-serif}
+button{font:inherit;font-size:15px;border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;background:var(--line);color:var(--ink)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.go{background:var(--red);color:#fff;font-weight:600}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.comp{margin-top:12px;padding:12px;border-radius:10px;background:var(--soft)}
+.comp[hidden]{display:none}
+.comp b{color:var(--red)}
+textarea{display:block;width:100%;margin-top:8px;min-height:84px;font:16px/1.45 Inter,system-ui,sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.mic.on{background:var(--red);color:#fff}
+.hint{font-size:13px;color:var(--muted)}
+ol{list-style:none;margin:14px 0 0;padding:0}
+li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+li .t{min-height:36px;padding:0 10px;background:var(--soft);color:var(--red);font-weight:600;font-variant-numeric:tabular-nums}
+li .x{min-height:36px;padding:0 10px;background:none;color:var(--muted)}
+li .tx{padding-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+li .re{grid-column:2/4;font-size:14px;color:var(--muted)}
+li.done .tx{color:var(--muted);text-decoration:line-through}
+details{margin-top:12px;color:var(--muted);font-size:14px}
+.foot{grid-column:1/-1;background:var(--card);border-radius:12px;padding:14px}
+.foot p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.empty{color:var(--muted);font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1 id="ttl">Review</h1>
+<p>Pause anywhere and leave a note: type it, or tap the mic (or your keyboard's mic on a phone). Hitting play again saves it. Tap a note's time to jump back there.</p>
+</header>
+<div id="vids" style="display:contents"></div>
+<div class="foot">
+<div class="bar"><button class="go" id="done">I'm done with this version</button><button id="copy">Copy all notes</button></div>
+<p id="fst">Notes save as you go. When you're done, tell Claude "notes are in" in chat and it will read them with their timestamps.</p>
+</div>
+</main>
+<script>
+{
+  const cfg = JSON.parse(document.getElementById('cfg').textContent);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+  const now = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+  const ttl = document.getElementById('ttl');
+  ttl.innerHTML = esc(cfg.title) + ' <span class="ver">' + esc(cfg.version) + '</span>';
+
+  let db = null, dict = null, notes = [], local = false;
+  const KEY = 'bc-notes-' + cfg.clip;
+
+  document.getElementById('vids').innerHTML = cfg.videos.map(v => `
+    <section data-id="${esc(v.id)}">
+      <video data-file="${esc(v.file)}" controls playsinline style="aspect-ratio:${esc(v.aspect)}"></video>
+      <div class="st"></div>
+      <div class="pad">
+        <h2>${esc(v.label)}</h2>
+        <div class="bar"><button class="add">Add note here</button><span class="hint"></span></div>
+        <div class="comp" hidden>
+          <div>Note at <b class="at"></b> <span class="hint">· saves when you hit play</span></div>
+          <textarea placeholder="What should change here?"></textarea>
+          <div class="bar"><button class="go save">Save note</button><button class="mic" hidden>🎙 Dictate</button><button class="cancel">Discard</button></div>
+        </div>
+        <ol></ol>
+        <div class="empty">No notes on this version yet.</div>
+        <details hidden><summary></summary><ol class="old"></ol></details>
+      </div>
+    </section>`).join('');
+
+  // ---- video loading: fetch -> Blob (plain <video src> fails in the app's viewer)
+  const load = async (v) => {
+    const st = v.nextElementSibling, f = v.dataset.file;
+    try {
+      st.textContent = 'Loading video…';
+      const r = await fetch(f);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const total = +r.headers.get('Content-Length') || 0, reader = r.body.getReader(), parts = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value); got += value.length;
+        st.textContent = 'Loading video… ' + (got / 1048576).toFixed(1) + (total ? ' of ' + (total / 1048576).toFixed(1) : '') + ' MB';
+      }
+      v.src = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+      st.textContent = '';
+    } catch (e) { st.textContent = 'Could not load ' + f + ': ' + e.message; }
+  };
+
+  // ---- storage: db (Claude reads it), else this browser only
+  const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch (e) {} };
+  const put = async (n) => {
+    const i = notes.findIndex(x => x.id === n.id);
+    if (i >= 0) notes[i] = n; else notes.push(n);
+    render();
+    if (db) { try { await db.doc('notes/' + n.id).set(n); } catch (e) { setFoot('Could not save to Claude: ' + e.message + '. Use Copy all notes.'); } }
+    else saveLocal();
+  };
+  const del = async (id) => {
+    notes = notes.filter(x => x.id !== id); render();
+    if (db) { try { await db.doc('notes/' + id).delete(); } catch (e) {} } else saveLocal();
+  };
+  const setFoot = s => { document.getElementById('fst').textContent = s; };
+
+  // ---- per-video wiring
+  const secs = [...document.querySelectorAll('section[data-id]')];
+  secs.forEach(sec => {
+    const vid = sec.dataset.id, v = sec.querySelector('video'), comp = sec.querySelector('.comp'),
+      ta = sec.querySelector('textarea'), at = sec.querySelector('.at'), mic = sec.querySelector('.mic');
+    let t = 0, editing = null;
+    const open = (time, note) => {
+      t = time; editing = note || null; at.textContent = fmt(t);
+      ta.value = note ? note.text : ''; comp.hidden = false;
+    };
+    const close = () => { comp.hidden = true; ta.value = ''; editing = null; stopMic(); };
+    const commit = () => {
+      const text = ta.value.trim();
+      if (!text) { close(); return; }
+      const n = editing ? { ...editing, text, edited: now() } :
+        { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), clip: cfg.clip, version: cfg.version, video: vid, t: Math.round(t * 10) / 10, text, created: now(), status: 'open', reply: '' };
+      put(n); close();
+    };
+    v.addEventListener('pause', () => { if (!v.ended && comp.hidden) open(v.currentTime); });
+    v.addEventListener('play', () => { if (!comp.hidden) commit(); });
+    sec.querySelector('.add').addEventListener('click', () => { v.pause(); open(v.currentTime); ta.focus(); });
+    sec.querySelector('.save').addEventListener('click', commit);
+    sec.querySelector('.cancel').addEventListener('click', close);
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commit(); } });
+    sec.querySelector('ol').addEventListener('click', e => {
+      const li = e.target.closest('li'); if (!li) return;
+      const n = notes.find(x => x.id === li.dataset.id); if (!n) return;
+      if (e.target.closest('.t')) { v.currentTime = n.t; v.pause(); }
+      else if (e.target.closest('.x')) del(n.id);
+      else if (e.target.closest('.tx')) { v.currentTime = n.t; open(n.t, n); ta.focus(); }
+    });
+    sec.querySelector('.old').addEventListener('click', e => {
+      const li = e.target.closest('li'); if (!li || !e.target.closest('.t')) return;
+      const n = notes.find(x => x.id === li.dataset.id); if (n) { v.currentTime = n.t; v.pause(); }
+    });
+
+    // dictation (desktop app / Chrome); phones use the keyboard's mic
+    let live = '', base = '';
+    const stopMic = () => { if (dict && mic.classList.contains('on')) dict.stop().catch(() => {}); };
+    mic.addEventListener('click', () => {
+      if (!dict) return;
+      if (mic.classList.contains('on')) { stopMic(); return; }
+      base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
+      dict.onPartial(({ text }) => { if (mic.classList.contains('on')) ta.value = base + text; });
+      dict.onFinal(({ text }) => { if (mic.classList.contains('on')) { base = base + text + ' '; ta.value = base; } });
+      dict.onState(({ state }) => { const on = state === 'listening'; mic.classList.toggle('on', on); mic.textContent = on ? '■ Stop' : '🎙 Dictate'; });
+      dict.start().catch(err => { mic.textContent = '🎙 Dictate'; if (String(err && (err.code || err.message || err)).includes('not_granted')) mic.hidden = true; });
+    });
+    sec._mic = mic;
+  });
+
+  // ---- render lists
+  const row = n => `<li data-id="${esc(n.id)}" class="${n.status === 'done' ? 'done' : ''}">
+      <button class="t">${fmt(n.t)}</button><div class="tx">${esc(n.text)}</div><button class="x" aria-label="Delete note">✕</button>
+      ${n.reply ? `<div class="re">Claude: ${esc(n.reply)}</div>` : ''}</li>`;
+  const render = () => {
+    secs.forEach(sec => {
+      const mine = notes.filter(n => n.video === sec.dataset.id).sort((a, b) => a.t - b.t);
+      const cur = mine.filter(n => n.version === cfg.version), old = mine.filter(n => n.version !== cfg.version);
+      sec.querySelector('ol').innerHTML = cur.map(row).join('');
+      sec.querySelector('.empty').hidden = cur.length > 0;
+      const d = sec.querySelector('details');
+      d.hidden = !old.length;
+      d.querySelector('summary').textContent = old.length + ' note' + (old.length === 1 ? '' : 's') + ' on earlier versions';
+      d.querySelector('.old').innerHTML = old.map(n => `<li data-id="${esc(n.id)}" class="${n.status === 'done' ? 'done' : ''}"><button class="t">${fmt(n.t)}</button><div class="tx">${esc(n.version)}: ${esc(n.text)}</div><span></span>${n.reply ? `<div class="re">Claude: ${esc(n.reply)}</div>` : ''}</li>`).join('');
+    });
+  };
+
+  const asText = () => {
+    const cur = notes.filter(n => n.version === cfg.version).sort((a, b) => (a.video > b.video ? 1 : a.video < b.video ? -1 : a.t - b.t));
+    return cfg.title + ' — ' + cfg.version + '\n' + cur.map(n => '[' + n.video + ' ' + fmt(n.t) + '] ' + n.text).join('\n');
+  };
+  document.getElementById('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(asText()); setFoot('Copied. Paste it into the chat.'); }
+    catch (e) { setFoot(asText()); }
+  });
+  document.getElementById('done').addEventListener('click', async () => {
+    const n = notes.filter(x => x.version === cfg.version).length;
+    if (db) { try { await db.doc('reviews/' + cfg.version.replace(/[^\w-]+/g, '-')).set({ version: cfg.version, done: true, notes: n, at: now() }); } catch (e) {} }
+    setFoot(n + ' note' + (n === 1 ? '' : 's') + ' saved on ' + cfg.version + '. Tell Claude "notes are in" in chat.');
+  });
+
+  render();
+  try { notes = JSON.parse(localStorage.getItem(KEY) || '[]'); render(); } catch (e) {}
+  document.querySelectorAll('video[data-file]').forEach(load);
+
+  (async () => {
+    if (!window.claude || !claude.use) { local = true; setFoot('Notes save in this browser only here. Use Copy all notes to send them.'); return; }
+    claude.use('dictation').then(d => { dict = d; if (d) secs.forEach(s => { s._mic.hidden = false; }); }).catch(() => {});
+    const timer = setTimeout(() => { if (!db) setFoot('Still connecting to Claude… your notes are kept in this browser meanwhile.'); }, 10000);
+    try {
+      db = await claude.use('db');
+      clearTimeout(timer);
+      if (!db) { setFoot('Not connected: notes save in this browser only. Use Copy all notes to send them.'); return; }
+      const pending = notes.slice();
+      db.collection('notes').onSnapshot(snap => {
+        const remote = snap.docs.map(d => d.data());
+        if (!snap.metadata || !snap.metadata.fromCache) {
+          // push up any notes made before the connection came up
+          pending.filter(p => !remote.some(r => r.id === p.id)).forEach(p => { db.doc('notes/' + p.id).set(p).catch(() => {}); remote.push(p); });
+          pending.length = 0;
+          try { localStorage.removeItem(KEY); } catch (e) {}
+        }
+        notes = remote.map(r => ({ ...r }));
+        render();
+      }, e => setFoot('Could not load notes: ' + e.message));
+    } catch (e) { clearTimeout(timer); setFoot('Not connected: notes save in this browser only. Use Copy all notes.'); }
+  })();
+}
+</script>
+</body>
+</html>

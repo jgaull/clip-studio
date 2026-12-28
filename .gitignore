@@ -1,0 +1,21 @@
+# Media and other people's footage: never in Git
+/streams
+/friends
+/voice-clone
+*.mp4
+*.mov
+*.mkv
+*.ts
+*.wav
+/*.jpg
+# Each creator's own details (brands/ is its own private repo)
+/brands
+# Rebuilt by setup
+/tools/.venv*
+/tools/models/*
+!/tools/models/yamnet*
+__pycache__/
+*.pyc
+.DS_Store
+/.claude/worktrees/
+/.claude/settings.local.json

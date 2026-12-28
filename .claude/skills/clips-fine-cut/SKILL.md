@@ -1,0 +1,59 @@
+---
+name: clips-fine-cut
+description: "Take a story-approved 16:9 rough cut to a finished edit: hone the story so nothing is extraneous, add B-roll and narration over other footage, time the right picture to the words, clean up stutters and ums, cut pauses, make every join clean with whole words, then hand to clips-vertical for the 9:16 crop and on to polish. Use after the creator approves the rough cut's story."
+---
+
+# Fine cut
+
+**Load `clips-executive-producer` first** if it isn't loaded in this session; it runs the whole process and this is one
+step of it. (Skip this if you're a sub-agent the producer briefed for this step.)
+
+**The brand wins.** `<brand>` below means `brands/<the brand in use>/`. Read `<brand>/brand.md` and `<brand>/notes/fine-cut.md`
+(if it exists) before starting. Where they differ from this file, follow them. Technical details are in `tools/README.md`.
+
+Output: final ranges and a verified 16:9 render (`tight-16x9`), ready for clips-vertical. Read the README's "Audio clock" and "Checks every render gets".
+The numbers here are starting points. A brand's notes hold the ones its creator has approved.
+
+## Hone the story
+- Start from the approved rough cut. Don't add beats that weren't approved; do cut anything extraneous.
+- **Remove "uh", "um", false starts and doubled words**, split at measured silences. If removing one leaves an audible or
+  visible jump, try a neighbouring silence, cover it with B-roll, or leave it and say so.
+- Trim a stumbled sentence to its clean start joined to its clean end.
+
+## Pacing
+- **Cut thinking pauses, keep comedic beats.** Cut pauses that drag, about 0.5 s or more. On moving footage every cut is a visible jump, so natural 0.4–0.5 s beats stay.
+- **Joins** of about 0.3–0.36 s, matched to the speaker's natural pauses. Leave 0.15–0.2 s or more after a phrase's last word.
+- Name the beats and time each join to its beat. A punchline shouldn't wait; a deadpan button can have about 0.6 s.
+- No held pause after the hook: go straight on. Explainer beats get about 0.45–0.6 s between them.
+- Keep the speaker's laugh after a punchline (`[laugh]` lines, or `tools/.venv/bin/python tools/sounds.py find <date> laugh`).
+
+## Exact cut points
+- `tools/words.py` around every join. Out point = the end of the last word kept; in point = the start of the first.
+- Listen to in points that start on "f", "s", "th" or "h": they can be placed up to 0.1 s late.
+- Check every out point with a 10–20 ms dB profile, not just whisper: a transcript can read whole with the tail gone.
+- **Whole phrases, not just whole words.** Cutting where the speaker runs straight on leaves the voice mid-rise. Cut where a
+  thought finishes, or keep the whole line.
+- Before cutting a gap or an "um", check it isn't the joke (words.py flags gaps that hold sound).
+- A shot must not open on a flash or a washed-out face.
+
+## B-roll and cutaways
+- **Never show a speaker's face under narration from another moment.** Check it on the vertical, across every B-roll shot.
+- **Narration over continuous video.** Off camera, splice the voice but lay it over one unbroken shot: first piece `A-B@V`, the rest
+  `A-B@+`. Pick a stretch the vertical crop can follow with one pan.
+- **Cut away to what's being talked about, on the key word**, ideally with something happening in it. The action completes
+  inside the cutaway. On a parked shot, the empty side of the frame is ready-made B-roll (`tools/motion-scan.py` finds events).
+- **About 2 s per shot**, rarely over 2.5 s.
+- **Ground on camera first**: open a section on the person talking, cut away, come back.
+- **Don't let B-roll imply something about real people.** Over a sensitive line, stay on the speaker.
+- **J-cuts and L-cuts** smooth joins, especially coming back from B-roll.
+- Check B-roll frames for stray hands or bodies at the edge.
+
+## Verify, then hand off
+1. `tools/timeline.py from-ranges <date> <slug> "<ranges>" wide`, then
+   `tools/timeline.py render <project>/work/<slug>/timeline.otio tight-16x9 --wide --why "..."` (README, "Timelines"). The timeline is
+   the edit from here on: word swaps, room tone and extra audio layers go into it, never onto a rendered file. Log every command in edit.txt.
+2. Transcribe the render and compare it with the script, word for word.
+3. `tools/frame-check.py`: no repeated frames. `tools/sync-segments.py`: on-camera segments within about a frame; re-measure low-confidence readings.
+4. A contact sheet across each cutaway.
+5. Hand to clips-vertical with the ranges and a note per segment of who or what is in frame and where it moves. Then
+   straight on to polish: the creator sees the finished vertical.

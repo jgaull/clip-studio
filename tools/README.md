@@ -1,0 +1,386 @@
+# Tools and hard-won technical notes
+
+Shared reference for the `clips-*` skills. Every skill points here for the technical details, so fix things here once. Shared by
+every creator using this repo: no names, brands, accounts or private paths (those go in `brands/`).
+
+## Layout
+
+```
+tools/, .claude/skills/, templates/     shared (in Git)
+brands/                                 this creator's own; ignored here, its own private repo
+  machine.md, machine.json              drives, cards, network, recording format; default brand
+  <brand>/
+    config.json                         what scripts read: folders, caption style, Metricool id
+    brand.md                            vision, audience, what to avoid, how the creator works
+    notes/<stage>.md, notes/playbooks/  house rules; they win over the shared skill
+    social.md, handles.md, posting-log.md
+    finals-template.html                optional branded version of templates/finals-template.html
+```
+
+**Which brand:** `tools/brand.py` picks it: `CLIP_BRAND=<brand>` in front of a command, else `default_brand` in `machine.json`, else the only
+one there is. `tools/brand.py list | show | check`.
+
+**Projects** live in the brand's `projects_dir` (any disk; a relative path is relative to the brand's folder), one folder per recording:
+
+```
+<projects>/<YYYY-MM-DD> <title>/   tools take just the date and find the folder
+    NN-slug.mp4                APPROVED finals only, and their captions: a video here = approved
+    NN-slug.txt                the creator's caption, if there is one
+    work/                      everything else
+      raw/<recording>          the source; raw/.copy-complete marks a verified copy
+      audio.wav                16 kHz mono analysis audio, gap-filled (see "Audio clock")
+      transcript.srt/.json/.txt  whole transcript; .txt is compact "HH:MM:SS text" lines
+      sounds.npz, sounds.txt   sound detection (sounds.py)
+      process.log
+      pitches.md               the text pitches, with the creator's decisions
+      NN-slug/                 one working folder per clip, approved or not: select.mp4, edit.txt, .map.tsv and
+                               timeline.otio (the edit itself, the source of truth); while in progress also
+                               final.mp4, script.md, coverage.md and intermediates.
+                               At final approval final.mp4 moves up to ../../NN-slug.mp4.
+```
+
+- "Stream" and "stream time" below mean the recording and its own clock, whether or not it was a livestream.
+- Intermediates and old versions go to `~/.Trash/` with a descriptive name. Never delete them outright.
+- Previews and working files go in the session scratchpad, not the project.
+- `edit.txt` gets one block per export (make-select.sh writes it) plus approval notes like
+  `[done <date>] Approved. Final = <project>/NN-slug.mp4`.
+- To re-edit an approved clip, render in `work/NN-slug/` as usual, and replace the approved file only when the creator
+  approves the new version (the old one goes to the Trash).
+
+## Source format
+
+**The cutting tools need 1920x1080 landscape at about 30 fps** (29.97 and uneven steps are fine: they read the real frame times).
+`tools/source-check.py <video>` says whether a file fits, and make-select.sh and timeline.py refuse one that doesn't: at 60 fps they'd play it at half
+speed, and a vertical or 4K source would be cropped wrongly. For another format, either convert a copy first
+(e.g. 4K60 → `ffmpeg -i IN -vf scale=1920:1080:flags=lanczos,fps=30 -c:v libx264 -crf 14 -preset medium -c:a aac -b:a 256k OUT.mp4`, keeping the
+original in the backup folder) or, if a creator always shoots that way, extend the tools: the assumptions are the 30s and the 1920/1080/608/1312 sizes.
+Footage that's already vertical needs no clips-vertical crop, so it needs its own export path. That isn't built yet.
+
+- **Never trust a header's frame rate.** A recording labelled 30 fps can really run at 29.97, so never convert a time to a frame
+  with `t*30`: read the real frame timestamps (make-select.sh item 10).
+- `-ss` straight to a time in a `.ts` doesn't land on that frame; remux to `.mp4` (clips-media 2b), or seek about 3 s early and `trim`.
+- **Input `-ss` is relative to the file start**, even when the stream's clock starts at 3600 s. ffprobe `-read_intervals` takes absolute times: add the format start_time.
+- Frame grabs with input `-ss` can land ~0.15 s off on a source with B-frames (most platform downloads): judge cut points on renders.
+- All frame times of a file: `ffprobe -v error -select_streams v:0 -show_entries packet=pts -of csv=p=0 SRC`.
+- Facts about this creator's own sources are in `brands/machine.md`.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `brand.py list/show/check` | Which brands exist, the settings in use, and what's missing from a brand's setup. |
+| `setup.command [--check]` | Installs what the tools need (or just reports what's missing). |
+| `source-check.py <video>` | Whether the cutting tools can use a recording. |
+| `ingest-download.command <date> "<title>" <file>` | Ingests a file on this computer: moves it to `raw/`, backs it up, makes audio.wav and the transcript. |
+| `ingest-sd.command <date> "<title>"` | Ingests a stream recorder's `.ts` from its SD card (`sd_recording` in machine.json): seam scan, remux from the card, backup, audio.wav, transcript. |
+| `ingest-nas.command <date>` | Ingests a `.ts` from the backup folder in one read: seam scan and remux straight to `raw/*.mp4`, so it needs only one recording's space. Don't change networks during it. |
+| `process-stream.command <date>` | Older route from the backup folder: copies the file here first, then remuxes and transcribes. |
+| `timeline.py from-ranges/crop/swap/render/show` | The clip's edit as an OpenTimelineIO timeline (`work/NN-slug/timeline.otio`), with real tracks: V1 picture, A1 dialogue, A2+ patches and room tone. Converts a make-select.sh ranges string, sets crop pans, swaps a word on A1, renders `<kind>.mp4` + map exactly as make-select.sh does. See "Timelines (.otio)". |
+| `make-select.sh <date> <NN-slug> <ranges> <crop> "<why>" [kind]` | The export engine. Writes `work/NN-slug/<kind>.mp4` (`select`, `final`, or an intermediate like `tight-16x9`) and appends to `edit.txt`. |
+| `phrases.py <date> <start> <dur> [min_gap]` | Phrase map: each phrase transcribed from its own audio, with the gaps between them. Use it to plan the cut. |
+| `words.py <date> <start> <end>` | Each word's real start and end (forced alignment + loudness), and the gaps between. Cut on these. Flags gaps that hold sound (beeps, ums, laughs) and prints the whole-stream transcript lines for the window. See "Word timing". |
+| `split-crop.py <timeline.otio> <recording> '<json>'` | Several crop moves inside one shot, e.g. panning between two people. JSON: `{"seg":[[t_end or null,x0,x1],...]}`, seg from 1, t_end in stream seconds. Run with `tools/.venv-align/bin/python`, then `timeline.py render`. |
+| `sync-check.py <clip> <source> <src_start> <crop_x> [t]` | Lip-sync of one point: which source frame and which source audio a clip moment came from. |
+| `sync-segments.py <date> <wide.mp4> "<ranges>"` | Runs sync-check on every on-camera segment of a 16:9 render. |
+| `frame-check.py <clip.mp4>` | Lists repeated (frozen) frames. A finished cut should list none. |
+| `motion-scan.py <date> <start> <dur> <w:h:x:y>` | Finds moments when something moves through one part of the frame (B-roll hunting). |
+| `normalize-audio.py <clip.mp4> [target_db] [--dry-run]` | Peak-normalizes to 0 dB like Premiere, reports where the peak is, encodes the audio once, copies the video. See clips-audio. |
+| `subtitles.py draft/burn` | Drafts captions from a clip's audio, then burns them in the brand's style (needs libass, which the default ffmpeg has). See clips-subtitles. |
+| `contact-sheet.sh <video> <out.jpg> <cols> <vf> <w> <h> <t...>` | Tiles frames with a red thirds grid. For framing checks, B-roll hunting and picture quality. |
+| `plateblur.py <in> <out> "<track>" "<boxes>" src <map.tsv>` | Blurs a licence plate (or a child's face, a sign) with a hand-tracked box blur. Track and boxes are in **source (stream) time** and 16:9 source pixels; the render's `<kind>.map.tsv` (written by make-select.sh) places them on whatever frames show that picture, through the crop. A separate pass after make-select.sh: video re-encoded once, audio copied. Record the exact command in edit.txt; after a re-cut, re-run it unchanged with the new render's map. (Legacy `wide`/`vert` modes take render time: only for commands logged before 2026-12-16.) |
+| `sounds.py scan/top/at/find/mark <date> ...` | Non-speech sound detection (YAMNet, 521 AudioSet types) over audio.wav. Run with `tools/.venv/bin/python`. See "Sound detection". |
+
+### make-select.sh: ranges and crop syntax
+
+- **Ranges:** `A-B,A-B,...` in stream time (`h:mm:ss.xx` or seconds), joined in order with hard cuts.
+  Order is free, so lines can be reordered and a hook can repeat.
+- **Narration over other picture:** `A-B@V` plays audio A-B over video starting at V, for the same length.
+  `A-B@+` continues the picture frame-exactly from the real source frame after the previous piece's last
+  frame. Write the first piece with `@V` and the rest with `@+`, and the voice edits play over one unbroken
+  shot. Don't type follow-on V values by hand (e.g. `@1701.3316`): use `@+`.
+  The same syntax makes cutaways: one piece `A-B@V` with V somewhere else.
+- **Crop:**
+  - `wide` gives a 16:9 render with no crop. Use it for editing and for sync checks.
+  - Otherwise give `"x0>x1;x0>x1;..."`, one entry per range (the last entry repeats). x is the left edge
+    of a 608x1080 crop (0 = far left, 656 = centre, 1312 = far right), scaled to 1080x1920.
+  - x0 frames the segment's first frame and x1 its last, with one constant-speed pan between.
+    Decimals are allowed, so a pan split across narration pieces stays one continuous move.
+- A single integer x (`396>396`) is a plain static crop.
+
+- **Times are exact to the microsecond** (fixed 2026-12-16). Until then `secs()` printed with awk's default
+  `%.6g`, keeping 6 significant digits: past 1000 s only 2 decimals (`2:15:47.128` cut at 8147.13), past
+  10000 s (2:46:40) only 1, so a late out point could land up to 50 ms off (`2:50:02.777` ended at 2:50:02.8).
+  In points were mostly unaffected (each moves to the next real frame anyway). To rebuild a clip rendered
+  before the fix exactly as it was: `timeline.py from-ranges --legacy-rounding`, and diff the frame maps.
+  (Clip 08 converts the same either way.)
+
+### What make-select.sh does, and why (do not undo these)
+
+1. **Seek early, trim together.** After an input `-ss`, a .ts's video only resumes at the next keyframe,
+   0.1–0.8 s after the audio. The script seeks 3 s early and trims picture and sound at the same
+   timestamp. (Resetting each stream's start separately once put the picture 233–612 ms ahead of the sound.)
+2. **Cut points start on a source frame.** A cut that falls between frames started the picture up to a
+   frame before the sound; one shot measured 67–73 ms out. Every S and V moves forward to the first real
+   frame at or after it (item 10; this was a 1/30-grid `snap()` until 2026-12-13).
+3. **Exact frame timing.** The setpts expression puts every frame on an exact 1/30 s grid, one slot per
+   frame (`N/(30*TB)`), plus the missing slots over a dropped-frame gap (item 10). Without it a frame
+   repeated mid-shot now and then, a visible hitch.
+4. **Whole-frame segments.** Each segment gets `NF=ceil(D*30)` frame slots (`trim=end=(NF-0.5)/30` after
+   setpts), and its sound is padded or trimmed to exactly NF/30 s (`apad=whole_dur`). Otherwise the concat
+   held a frame at every cut.
+5. **`@+` chaining** continues narration picture from the real source frame after the last one used.
+   Typing the V values by hand overlapped and repeated frames.
+6. **Sub-pixel pans.** A plain moving crop moves in whole pixels, and in 2-px steps for yuv420. A slow pan
+   then jumped about 3.5 px every 2–3 frames, which looks like a low frame rate. Now: crop a fixed
+   window wide enough for the whole pan, then
+   `format=yuv444p,perspective=...:interpolation=cubic:eval=frame` slides the picture by a fractional
+   offset `DX=(X0-L)+(X1-X0)*in/30/D` every frame, then crop 608 and scale. Result: 1.4 px every frame.
+7. **Zero-crossing cuts** (2026-12-16): each piece's sound starts at the first zero crossing after its start and
+   stops at the last one before its end (`zerocross.py`, within 10 ms), with a 3 ms backup fade; the samples
+   outside are silenced, not cut, so sync and length don't change. Was 20 ms fades at the frame edge, which
+   softened word edges: the final "s" of "cents" kept 28–67% more of its sound with zero crossings.
+8. **`calc()`** fixes bc dropping the leading zero (".90"), which ffmpeg rejects.
+9. **No blurs.** A plate or face blur is a separate pass (`plateblur.py`) on the finished render. Any re-render
+   with make-select.sh drops it: re-run the blur command from edit.txt on the new render and re-check it. Blur is a polish step, done on the vertical final straight after the fine cut (the creator approves the finished video).
+   Blur commands are in **source time**: anything tied to the picture is,
+   so a re-cut needs no new numbers: the new render's map moves them. Render-time tracks went stale at every re-cut, one frame at a time.
+11. **Frame map** (2026-12-16). Every render also writes `<kind>.map.tsv`: for each output frame, its render time, segment,
+   the source frame it shows (the picture's stream time, so `@V` narration pieces map to V, not to the audio) and the crop's left
+   edge on it (-1 for wide). It uses the same slot rule as the setpts above (a frame holds across a dropped-frame gap). plateblur.py's
+   src mode reads it. To find where a source moment is in a render, or what a render frame shows, read the map, don't recompute it.
+10. **Real frame timestamps, not a 1/30 grid** (fixed 2026-12-13). The recordings run at ~29.97 with uneven
+   steps and dropped-frame gaps (see "Source facts"), so the old `snap()` onto a 1/30 grid started the sound
+   at a grid point while the first picture frame was the next real frame, up to 33 ms later in the source:
+   the picture led the sound by 0–35 ms (clip 02 v6: 1–34 ms, varying per cut). And `@+` computed the next
+   V as `V+NF/30`, which falls behind the real frames by 0.033 ms a frame, so a start late in a frame
+   interval repeated a frame. Now `vframes()` reads the frame timestamps near each cut with
+   `ffprobe -read_intervals` (index only, instant): S is the first real frame at or after A (1 ms
+   tolerance), picture and sound are both trimmed at S−0.1 ms, and `@+` takes the frame after the last
+   one the piece used. A dropped-frame gap inside a segment holds the last frame for the missing slots
+   (closing it put the picture ahead by the gap, e.g. 67 ms after a 2-frame gap, since the sound keeps the
+   gap). The script prints a note for each gap it holds, and when the 1/30 retiming (picture gains
+   ~1 ms per second on 29.97) leaves the picture more than 25 ms ahead at a segment's end (segments over
+   ~25 s): split such on-camera ranges. Measured after the fix: 0.1 ms at each cut, 2–7 ms at the end of
+   2–7 s segments, at 0:27, 1:05, 2:02 and 3:13 alike.
+
+## Timelines (.otio)
+
+Since 2026-12-16 a clip's edit is an OpenTimelineIO timeline, `work/NN-slug/timeline.otio`, and the ranges
+string is only a way to write one. Re-rendering from the timeline brings back everything in the edit,
+including word swaps (clip 08's car→bike splice used to be surgery on the rendered audio). Our own
+renderer (`tools/timeline.py render`) draws it with make-select.sh's code paths: same frames, same sound.
+Python: `tools/.venv-align` has `opentimelineio`; timeline.py switches to that venv itself.
+There is no Premiere export: OTIO is just our own working format.
+
+**Format** (readable JSON; `tools/timeline.py show` prints it one line per item):
+- One media reference: the stream recording, as a URL relative to the .otio (`../raw/<recording>.mp4`).
+  Every `source_range` is **stream time** at rate 30 (value = seconds × 30, fractional where needed:
+  stream time is not on a 1/30 grid, so `8211.225 s` is `246336.75`).
+- **V1** picture. Each clip starts on a real source frame and lasts whole frames (the record timeline is
+  on an exact 1/30 grid, as make-select.sh renders it). A gap renders black.
+- **A1** dialogue. Narration (`A-B@V`) is just an A1 clip and a V1 clip with different source
+  ranges. A clip that ends short of its picture clip is followed by a gap (make-select.sh pads every
+  segment's sound to whole frames: those gaps are that padding).
+- **A2 and up:** patches, room tone, later music and sound effects. Gaps and overlaps are fine; all
+  audio tracks are summed.
+- **Transitions** on an audio track are centred crossfades (S-curve, sin²/cos², gains sum to 1):
+  `in_offset` before the cut, `out_offset` after.
+- Our data lives in `metadata["bike_curious"]` (a historic name every saved timeline uses; keep it):
+  - timeline: `stream` (date), `from_ranges` / `from_crop` when converted.
+  - V1 clip `crop`: `{"x": [[0, x0], [t1, x1]]}`, the 608-px window's left edge, a linear pan **relative to
+    the clip** (keyframes on the clip, as in an editor: a trim changes the pan's speed; a shot split across
+    clips is split by hand). `pan_span`: when make-select.sh's pan reaches x1 (the sound's length, a
+    little under the clip's whole frames); `crop` uses it. Never stream-time keyframes.
+  - audio clip `gain` (linear, default 1), `fade_in` / `fade_out` (s, S-curve), `zero_cross` (default
+    true: the clip's free edges start and stop at zero crossings with the 3 ms fade, make-select.sh item 7;
+    edges with a transition are crossfaded instead).
+- Not in the timeline: plate blur (its own pass on the render, already in stream time through the map),
+  normalize and burned captions (render time on purpose: they belong to one render). Their commands
+  stay in `edit.txt`.
+
+**Commands:**
+```
+tools/timeline.py from-ranges <date> <NN-slug> "<ranges>" "<crop or wide>"     # -> work/NN-slug/timeline.otio
+tools/timeline.py crop <timeline.otio> "x0>x1;x0>x1;..."                         # one per V1 clip, last repeats
+tools/timeline.py swap <timeline.otio> <cut_in> <cut_out> <with_in> <with_out> [--xfade 0.004] [--gain 1] [--roomtone <t>]
+tools/timeline.py render <timeline.otio> <kind> [--wide] [--why "..."]          # work/NN-slug/<kind>.mp4 + .map.tsv, logged in edit.txt
+```
+- Edit by changing the ranges and converting again (`from-ranges` overwrites `timeline.otio`, so redo any
+  `crop`/`swap` steps after it; they're logged in edit.txt), or with a short Python edit through
+  `opentimelineio` for anything the commands don't cover. Log every command in edit.txt.
+- `render` writes `<kind>.map.tsv` exactly as make-select.sh does, so `plateblur.py … src <kind>.map.tsv`
+  works unchanged. `--out <file>` renders elsewhere (the scratchpad) without logging.
+- `swap` (word swap inside running speech): cut points from a 2 ms level profile, not words.py (see "Word
+  swaps inside running speech"). The line gets shorter or longer by the difference; the picture doesn't
+  move. If shorter, `--roomtone <t>` fills the end of that picture clip on A2 with the recording's own room
+  tone from stream time t (a quiet stretch next to the line), faded in over the crossfade length.
+
+## Audio clock (critical)
+
+The recordings have small audio dropouts, about 3.6 s in total over 3 h. A plain audio extract closes the
+gaps, so the analysis audio runs **ahead** of the video by 0.5 s early in the stream, rising to 1.4 s later.
+Every cut placed from it lands early and clips words: "register" was clipped this way, and the blame
+first went to whisper by mistake. Always extract with:
+
+```
+ffmpeg -i SRC -vn -af "aresample=async=1:first_pts=0" -ac 1 -ar 16000 -c:a pcm_s16le audio.wav
+```
+
+Verify it for a new source by cross-correlating against the recording at a few points (sync-check.py's
+audio method). The offset should be within about 10 ms everywhere.
+
+## Whisper
+
+- Whole stream: `whisper-cli -m tools/models/ggml-large-v3-turbo.bin -f audio.wav -l en -t 8 -mc 0 -pp -osrt -ojf -of transcript`
+  takes about 6.5 min on the Mac's GPU. Make the compact .txt with
+  `awk 'BEGIN{RS="";FS="\n"}{split($2,a," --> "); t=substr(a[1],1,8); txt=""; for(i=3;i<=NF;i++) txt=txt $i; print t txt}' transcript.srt > transcript.txt`.
+- The whole-stream JSON has **no usable word timing**, and SRT line starts can sit a few seconds before the words.
+- **audio.wav can be locally off the recording.** In one recording it ran 85 ms ahead of the
+  recording's own audio from about 7361 s to 7399 s (0 ms elsewhere, checked at 20 points). Out points
+  measured there on audio.wav or with words.py clipped word endings ("went for it", "pressure to").
+  For final out points, measure the dB profile on the recording's own audio, not on audio.wav.
+- Whisper's word timestamps smear by 0.1–0.3 s (70–340 ms off on 7 tested joins). Never cut at a whisper word
+  timestamp: use words.py, which measures the real edges ("Word timing").
+- `-ot`/`-d` did not limit the window. Always extract a chunk to its own wav first (phrases.py and words.py do).
+- "Thank you." / "you" on silent chunks are hallucinations; ignore them.
+- On a whole edited clip, whisper often **doubles a phrase** ("It's a social ride. It's a social ride.")
+  at a join, and the doubles move between runs. That's whisper, not the audio. To tell, transcribe a
+  padded 2–5 s slice of just that join: a real double shows up there too. 
+- Start-of-word test: extract from the candidate cut with `-af adelay=500,apad=pad_dur=0.5` and check that
+  whisper still hears the first word.
+
+## Sound detection (sounds.py)
+
+- **Setup:** `tools/.venv` (Python 3.14, numpy, ai-edge-litert) and `tools/models/yamnet.tflite` +
+  `yamnet_class_map.csv` (Google's YAMNet, 4 MB). `tools/setup.command` builds the venv;
+  the model is in the repo (Apache-2.0).
+- **scan** scores every 0.48 s (0.975 s windows) of audio.wav for all 521 sound types into the stream's
+  `sounds.npz` (float16, ~25 s for 3 h). The ingest scripts run it after whisper. Times are +-0.5 s.
+- **top / at / find** query the saved scores, no rerun: `top <date> laugh 20` lists the strongest hits to
+  check by ear, `at <date> 1:51:15 3` says what a sound is, `find <date> Cough 0.4` lists events.
+- **Only types in `TUNED` (in sounds.py) go into transcripts** (`mark` adds `HH:MM:SS [laugh]` lines to
+  transcript.txt and writes sounds.txt). A type is added only after its top hits were checked by ear on
+  our footage. Everything else stays in sounds.npz until a clip needs it.
+- **Laughter (tuned 2026-12-16, cutoff 0.10):** YAMNet scores our laughs low (0.11-0.20; it calls laughs
+  mixed into talking "Speech", and wind masks quiet chuckles). Of the 12 strongest hits on a
+  3 h test stream, checked by ear, all but one were real. So a `[laugh]` mark is ~90% right, but **many laughs are unmarked**,
+  especially laughing while talking: no mark doesn't mean no laugh.
+
+## Word timing (words.py, align.py)
+
+Rough cut from the transcript, precise cut from the waveform, as a human editor does:
+1. whisper.cpp gives the words of the stretch (not their times).
+2. `align.py` (WhisperX's wav2vec2 forced aligner, in `tools/.venv-align`) places those known words. Numbers
+   are spelled out first ("$7.20" → "seven dollars and twenty cents"): left as digits, WhisperX misplaced a
+   whole line by 2 s. Starts land within ~10 ms; ends come 40–90 ms early (it drops quiet tails like a final "s").
+3. Each end is walked forward, and each start back, until voice (100–1000 Hz) and hiss (3 kHz+) reach the
+   noise floor for 30 ms, never into the neighbouring word.
+Tested 2026-12-16 on 7 known-bad joins against hand-measured edges: ends within ±20 ms where words run
+together (whisper.cpp 70–340 ms, stable-ts 70–280 ms, raw WhisperX 40–95 ms). In a pause an end can land up
+to ~0.1 s late (harmless). A start after a soft consonant can land late ("for" was 0.09 s late once), so listen to in points that start on "f", "s", "th" or "h".
+
+- **Setup:** `tools/setup.command` builds `tools/.venv-align` with Python 3.12 (torch had no wheels for 3.14). The first run downloads the aligner model (~360 MB) to ~/.cache; words.py
+  points `SSL_CERT_FILE` at certifi's bundle, since the system Python's certificates failed the download.
+- **Word swaps inside running speech** (2026-12-16, clip 08 "car"->"bike"): words.py's edges were not good enough here.
+  "car" really ended 90 ms before its edge (it ran into "not"), and the start of "bike" fell after its "b" release. Place
+  such cuts from a 2 ms level profile instead: go in during a stop's closure silence (the gap before b/k/p/t/d/g) and
+  come out at the next word's onset (the dip at the start of an n). Check by transcribing a 0.6 s slice of the join.
+- Don't name a script in tools/ `profile.py`: it shadows Python's own module and breaks transformers' import.
+- If someone said a number differently from how it's spelled ("seven twenty"), those words align loosely and may
+  print `?`; the words around them are still right.
+
+## Checks every render gets
+
+1. **Words:** transcribe the output (`ffmpeg -i out.mp4 -ac 1 -ar 16000 x.wav; whisper-cli -m MODEL -f x.wav -l en -nt -np`).
+   Every word must be whole. A clipped word is the first thing a creator notices.
+   **Also read the whole-clip transcript in context**, not only padded slices of each join: on 08 the
+   "heavier"→"so" join (with "okay?" cut) passed as a slice but the whole clip heard "way heavy". A word
+   that runs into the next with no silence usually can't be trimmed there; keep the words together.
+2. **Repeated frames:** `frame-check.py` should report none, except the holds make-select.sh notes over a
+   dropped-frame gap in the source (the source freezes there too). To check a *source* stretch, the scan needs
+   `-fps_mode passthrough`, or it gives false zeros.
+3. **Lip sync:** `sync-segments.py` on the 16:9 render. Expect 0–10 ms (picture slightly ahead, growing
+   ~1 ms per second through a segment); over 20 ms means something is wrong. sync-check.py places source
+   frames by their real timestamps since 2026-12-13; before that it counted k/30 from the seek point and read
+   up to a frame high, which is where the "steady +33 ms" readings on clips 01 and 02 came from.
+   Readings with audio match under about 0.6 are untrustworthy (wind, or a window running past a short
+   segment's end, e.g. a ±800 ms reading on a 1.8 s segment); re-measure where the window fits. Narration and
+   cutaway pieces are intentionally not lip-synced.
+4. **Framing:** a contact sheet of the vertical render with the thirds grid, several frames per shot.
+   To plan crops, draw a labelled x grid on the 16:9 frames (drawbox lines every 200 px with drawtext
+   labels) and read positions off the labels, not by scaling pixels from a tiled sheet: the 01 gas
+   vertical was first rendered with every crop ~300 px off from a wrong scale factor.
+5. **Picture quality:** look for sun-washed faces (low sun), silhouettes (backlit), and white flashes
+   at shot starts.
+
+## Finals page (approved clips)
+
+When a batch's clips are all approved, make one **finals page** where the creator writes titles and descriptions and marks clips ready to
+post. Use `<brand>/finals-template.html` if there is one (their colours and fonts), else `templates/finals-template.html`.
+Review pages stay plain, so they look like drafts.
+
+- Copy the template to the scratchpad as `index.html`; edit only the `<title>` and the `cfg` block. Clips go in
+  posting order. Beside it put `<id>.mp4` (720x1280 copies) and `<id>.jpg` (poster) for each clip.
+- One new artifact per batch: `publish_files`, then `declare_capabilities`
+  `{"db":{"rules":[{"path":"","read":"view","write":"owner"}]}}`. Record its slug in the project's `pitches.md`.
+- They type each title and description there (they autosave) and press **Ready to post**. When they say so in
+  chat, `db_list` collection `clips`: schedule only `status: "final"` (clips-social).
+- After scheduling, `db_write` `merge` that doc (with `ifVersion`) to `status: "scheduled"`; it turns read-only.
+  `day` and `note` can be changed the same way. No republish needed.
+- If the words were dictated, fix wrong words, grammar, repeats and stray instructions, swap names for handles, then give them a
+  **read-only proof page** (a separate artifact, same template with `"proof":true`) with the exact text per platform. Schedule after they've proofread it.
+
+## Previews (artifact pages)
+
+**Every review page is a review player** : start from `templates/review-template.html`.
+The creator plays the video, pauses where they have a thought, and types or dictates a note; it's saved with the
+timestamp to the page's database, which Claude reads. This replaces quoting the transcript in chat.
+
+- **Several clips ready together go on one page**, one video per clip with its slug as the video id.
+- **One artifact for a clip's whole life** (rough cut → fine cut → final). Republish the same slug for
+  each version so the notes stay together. Record the slug in `edit.txt`, e.g.
+  `[review page] cfc5fabb-… https://claude.ai/artifact/…`.
+- Edit only the `cfg` JSON block at the top: `clip` (`<date>/<NN-slug>`), `title`, `version` (e.g.
+  `rough cut v2`, `fine cut v1`, `final`), and `videos` (`id`, `file`, `label`, `aspect` `16/9` or `9/16`;
+  vertical first once there is one). Keep the `id`s (`wide`, `vertical`) the same across versions.
+  Put the "New in vN" notes, hook reasoning and transcript in a section after the videos if wanted.
+- Publish with `publish_files` (index.html + the mp4s). On a **new** artifact, then call
+  `declare_capabilities` with `{"db":{"rules":[{"path":"","read":"view","write":"owner"}]},"dictation":{}}`
+  (it carries over to later republishes).
+- **Reading notes:** when they say the notes are in, `db_list` collection `notes` on the slug. Each note:
+  `video`, `t` (seconds in that render), `version`, `text`, `status`, `reply`. Map `t` to stream time
+  through that render's ranges in `edit.txt`. Look at the frame at `t` before acting on a visual note.
+  `reviews/<version>` holds `{done:true}` when they pressed "I'm done".
+- **Answering notes:** after the next render, `db_write` `merge` each note with `status: "done"` and a
+  one-line `reply` ("Cut the um, 0:07"), so it shows struck through with your answer under it. Notes on
+  older versions fold into "notes on earlier versions".
+- Dictation shows a mic in the desktop app and Chrome; on a phone, use the keyboard's mic. Hitting
+  play saves an open note; pausing opens a new one at that time.
+
+- Make phone-size copies in the scratchpad: `scale=720:1280` (or `1280:720`), `-preset fast -crf 25-27`,
+  aac 128k, `-movflags +faststart`.
+- Publish an artifact page with the vertical on top and the 16:9 below, a "New in vN" note, the
+  transcript, and why the hook was chosen. Republish the same artifact for each new version.
+- **Videos must load through fetch → Blob URL.** A plain `<video src>` showed nothing in the app's viewer.
+  Use `<video data-file="vertical.mp4" controls playsinline>` with a status line, and a script that
+  fetches the file with a streaming reader, shows "Loading video… X of Y MB", then sets
+  `v.src = URL.createObjectURL(new Blob(parts, {type: 'video/mp4'}))`. Test locally with
+  `python3 -m http.server`, because `file://` fails.
+- Base64-inlining the video was too large.
+
+## Environment gotchas
+
+- **Network drives:** Claude's own Bash can get "Operation not permitted" on network volumes, and macOS offers no toggle for it. Run those
+  commands with the Terminal panel tool (`run_in_terminal`) and read the output with `read_terminal`.
+- **Copies:** a dropped copy can leave a half-size file under its final name, so trust only `raw/.copy-complete`, written after a size
+  match. Check the tail decodes: `ffmpeg -v error -sseof -30 -i FILE -t 5 -f null -`.
+- **Shell:** Claude's Bash is zsh. Unmatched globs error ("no matches found"), so use `find`. `set -- $r`
+  doesn't split; use `${=r}`. Scripts are bash 3.2 (macOS).
+- **awk:** `exp` is reserved; don't use it as a variable name.
+- **ffmpeg:** one build, Homebrew's `ffmpeg-full` (9.x), force-linked as `/opt/homebrew/bin/ffmpeg`. It has
+  libass, `drawtext`, `v360` (360 video), vidstab, rubberband, vmaf and zimg, and every tool uses it. It's
+  keg-only, so after `brew upgrade` check `ffmpeg -version`; if it says 8.x, run
+  `brew unlink ffmpeg && brew link --force ffmpeg-full`. The plain `ffmpeg` formula stays installed only
+  because gstreamer needs it. Contact sheets have no labels yet; keep the time list. JPEG tiling needs `format=yuvj420p`.
+- **Python:** no numpy or cv2. All analysis is pure Python over `rawvideo` and `s16le` pipes; keep
+  thumbnails tiny (e.g. 54x96).

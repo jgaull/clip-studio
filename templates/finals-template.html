@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finished clips</title>
+<meta name="claude:search" content="A finals page for a batch of finished vertical short videos from one recording. Tap a poster to play a clip with sound, then fill in its title and description and mark it ready to post; scheduled clips show their posting day. Also: shorts gallery, caption form, posting sign-off.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<!-- CONFIG: the only part to edit for a new batch (also the <title> above). List clips in posting order.
+     status: "draft" (the creator fills it in) or "scheduled" (read-only). Saved entries in the page's db, collection
+     "clips", override title, caption, status, day and note. Files: <id>.mp4 and <id>.jpg. Write "<" as \u003c.
+     Read-only proof page: add "proof":true at the top; give each clip its title and "posts":[{"on":"Instagram, Threads","text":"..."}]. -->
+<script id="cfg" type="application/json">
+{
+  "heading": "Finished clips",
+  "intro": "In posting order. Tap a clip to play it, then add its title and description. Press Ready to post when the words are final, and tell Claude in chat to schedule them.",
+  "clips": [
+    {"id":"01","name":"Example clip","seconds":20,"day":"Mon, Jan 5, 10 am","status":"draft"}
+  ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14171a);--ink:light-dark(#14171a,#f2f4f5);--soft:light-dark(#4a5258,#a9b1b7);--field:light-dark(#fff,#22272b);--line:light-dark(#8a939a,#5d676e);--accent:light-dark(#1f4e5f,#7fc4d8);--red:#1f4e5f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:clamp(24px,4vw,48px) max(5vw,16px) clamp(20px,3vw,36px)}
+h1{margin:0;font:400 clamp(34px,6vw,52px)/1.05 Outfit,sans-serif}
+header p{margin:10px 0 0;max-width:60ch;font-size:17px}
+.stripes{height:6px;background:#2f7f99}
+#conn{max-width:1240px;margin:0 auto;padding:16px 16px 0;font-weight:600}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) 16px 56px;display:grid;gap:44px 20px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){main{grid-template-columns:minmax(0,1fr);max-width:460px}}
+.v{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#000}
+video{display:block;width:100%;height:100%;object-fit:contain}
+.play{position:absolute;inset:0;width:100%;border:0;background:none;cursor:pointer;color:#fff;font:600 16px Outfit,sans-serif}
+.play span{position:absolute;left:12px;bottom:12px;background:var(--red);border-radius:22px;padding:10px 18px}
+:focus-visible{outline:3px solid #2f7f99;outline-offset:2px}
+.play:focus-visible{outline-offset:-4px}
+h2{margin:14px 0 2px;font:400 23px/1.15 Outfit,sans-serif}
+.d,.n,.cap,.say{margin:0}
+.d{font-weight:600}.n,.say{color:var(--soft)}
+.on{margin:14px 0 0;color:var(--accent);font-weight:600}.on+.cap{margin-top:2px}
+.cap{margin:8px 0 4px;white-space:pre-line;overflow-wrap:anywhere}
+label{display:block;margin-top:12px;font-weight:600}
+input,textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:400 16px/1.45 Outfit,system-ui,sans-serif}
+textarea{min-height:120px;resize:vertical;field-sizing:content}
+input:disabled,textarea:disabled{opacity:.6}
+.fin{margin-top:12px;min-height:46px;padding:0 20px;border:2px solid var(--red);border-radius:23px;background:var(--red);color:#fff;font:600 16px Outfit,sans-serif;cursor:pointer}
+.fin:disabled{opacity:.5;cursor:default}
+.fin.again{background:none;color:var(--accent);border-color:var(--accent)}
+.say{margin-top:6px;min-height:24px}
+</style>
+</head>
+<body>
+<header><h1 id="h"></h1><p id="i"></p></header>
+<div class="stripes"></div>
+<p id="conn" role="status" hidden></p>
+<main id="m"></main>
+<script>
+{
+const cfg=JSON.parse(document.getElementById('cfg').textContent),$=i=>document.getElementById(i),m=$('m');
+$('h').textContent=cfg.heading;$('i').textContent=cfg.intro;
+const conn=t=>{$('conn').textContent=t;$('conn').hidden=!t};
+let db=null,ready=false;
+
+const cards=cfg.clips.map(c=>{
+  const a=document.createElement('article');
+  a.innerHTML=`<div class="v"><video playsinline preload="none"></video><button class="play"><span></span></button></div>
+<h2></h2><p class="d"></p>
+<div class="ro"><p class="cap"></p></div>
+<div class="ed"><label>Title<input type="text" maxlength="100" autocomplete="off"></label><label>Description and hashtags<textarea></textarea></label><button class="fin"></button><p class="say" role="status"></p></div><p class="n"></p>`;
+  const q=s=>a.querySelector(s),v=q('video'),play=q('.play'),ti=q('input'),ca=q('textarea'),fin=q('.fin'),say=q('.say');
+  v.poster=c.id+'.jpg';play.firstChild.textContent=`Play, ${c.seconds} s`;play.setAttribute('aria-label','Play '+c.name);
+  m.append(a);
+  let data={title:'',caption:'',note:'',...c},dirty=false,timer=0,busy=false,failed=false;
+
+  const paint=()=>{
+    const s=data.status,sch=s==='scheduled',fi=s==='final';
+    q('h2').textContent=((sch||cfg.proof)&&data.title)||c.name;
+    q('.d').textContent=data.day+(sch?': scheduled':cfg.proof?': waiting for your OK':fi?': ready to post':': needs a title and description');
+    q('.ro').hidden=!sch&&!cfg.proof;q('.ed').hidden=sch||!!cfg.proof;
+    if(!c.posts)q('.cap').textContent=data.caption;q('.n').textContent=data.note||'';
+    if(!dirty){for(const[e,k]of[[ti,'title'],[ca,'caption']])if(document.activeElement!==e&&e.value!==data[k])e.value=data[k]}
+    ti.disabled=ca.disabled=!ready||fi;
+    fin.textContent=fi?'Edit again':'Ready to post';fin.classList.toggle('again',fi);
+    fin.disabled=!ready||(!fi&&!(ti.value.trim()&&ca.value.trim()));
+  };
+  // One write at a time per clip; anything typed meanwhile goes in the next write.
+  const save=async()=>{
+    clearTimeout(timer);if(!db||!ready||!dirty||busy)return;
+    busy=true;dirty=false;
+    const doc={title:ti.value,caption:ca.value,status:data.status,day:data.day,note:data.note||'',name:c.name,at:new Date().toISOString()};
+    say.textContent='Saving…';
+    try{await db.doc('clips/'+c.id).set(doc);failed=false;data={...data,...doc};say.textContent=dirty?'Saving…':'Saved'}
+    catch(e){failed=true;dirty=true;say.textContent='Not saved. Your text is still here; trying again in a few seconds.'}
+    busy=false;paint();
+    if(dirty)timer=setTimeout(save,failed?5000:300);
+  };
+  const typed=()=>{dirty=true;fin.disabled=!(ti.value.trim()&&ca.value.trim());clearTimeout(timer);timer=setTimeout(save,800)};
+  ti.addEventListener('input',typed);ca.addEventListener('input',typed);
+  ti.addEventListener('blur',()=>{save();paint()});ca.addEventListener('blur',()=>{save();paint()});
+  fin.addEventListener('click',()=>{data={...data,status:data.status==='final'?'draft':'final'};dirty=true;paint();save()});
+
+  v.addEventListener('play',()=>document.querySelectorAll('video').forEach(o=>o!==v&&o.pause()));
+  // Videos load by fetch -> Blob: a plain <video src> does not play in the app's viewer.
+  play.addEventListener('click',async()=>{
+    const l=play.firstChild;play.disabled=true;l.textContent='Loading…';
+    try{
+      const r=await fetch(c.id+'.mp4');if(!r.ok)throw new Error(r.status);
+      const rd=r.body.getReader(),parts=[];let got=0;
+      for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;l.textContent='Loading, '+(got/1048576).toFixed(1)+' MB'}
+      v.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));v.controls=true;play.hidden=true;v.play().catch(()=>{});
+    }catch(e){l.textContent='Could not load. Tap to try again';play.disabled=false}
+  });
+  if(c.posts){q('.ro').replaceChildren(...c.posts.flatMap(p=>{const o=document.createElement('p'),t=document.createElement('p');o.className='on';o.textContent=p.on;t.className='cap';t.textContent=p.text;return[o,t]}))}
+  paint();
+  return{id:c.id,paint,save,remote(d){if(!dirty&&!busy){data={...data,...d}}paint()}};
+});
+const all=k=>cards.forEach(c=>c[k]());
+addEventListener('pagehide',()=>all('save'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)all('save')});
+
+if(!cfg.proof)(async()=>{
+  const slow=setTimeout(()=>{if(!ready)conn('Still connecting. The title and description boxes open once this page can save.')},6000);
+  const off=()=>{clearTimeout(slow);if(!ready)conn('This page can’t save here, so the boxes are locked. Open it in Claude while signed in, or send the titles and descriptions in chat.')};
+  try{
+    db=window.claude&&claude.use?await claude.use('db'):null;
+    if(!db)return off();
+    db.collection('clips').onSnapshot(s=>{
+      if(!(s.metadata&&s.metadata.fromCache)){ready=true;clearTimeout(slow);conn('')}
+      const by={};s.docs.forEach(d=>by[d.id]=d.data());
+      cards.forEach(c=>c.remote(by[c.id]||{}));
+    },off);
+  }catch(e){off()}
+})();
+}
+</script>
+</body>
+</html>

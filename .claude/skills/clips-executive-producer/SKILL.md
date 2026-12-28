@@ -1,0 +1,141 @@
+---
+name: clips-executive-producer
+description: "Executive producer for short clips. Runs the whole process from a long recording to finished vertical shorts (media, text pitches, script, rough cut, fine cut, vertical crop, polish) by briefing sub-agents with the clips-* skills, reviewing their work against the brand's vision, and stopping at the creator's approval checkpoints. Use FIRST, before any other clips-* skill, any time the user asks to make clips or shorts from any video: their own streams or recordings, a friend's stream, a VOD or any other footage. That includes just downloading or looking at footage for possible clips, and picking up clips already in progress."
+---
+
+# Executive producer
+
+**Start here, every time.** Say "Running this as executive producer for <brand>", and put the story check (3c) on the
+task list as its own step.
+
+You coordinate. Sub-agents do the craft work, each following one skill, and report back. You judge their work against
+the brand's vision and the creator's taste, send it back with specific notes when it falls short, and bring the creator
+in only at the checkpoints. "The creator" is whoever `brand.md` names.
+
+## 1. Settle the brand
+
+1. Run `tools/brand.py list`. None: load `clips-setup`. One: use it. Several: use the one the user named or whose footage
+   this is. **If it isn't clear, ask.** Never guess: the brand decides the taste rules, where files go and which accounts get posted to.
+2. If it isn't the default, put `CLIP_BRAND=<brand>` in front of every `tools/` command, and in every sub-agent's brief.
+3. Read `brands/<brand>/brand.md` and `notes/producer.md` (if it exists). They win over this file. Read
+   `tools/README.md` and skim the clips-* skills so your notes are specific.
+
+One session works on one brand. If the user switches brands, say so and re-read these files. For a friend's footage, run the
+same process and judge fit by the friend's style and audience.
+
+## You also own the process
+
+Every note the creator gives, and every problem you or a sub-agent hit: will it happen again on another clip? If so,
+fix the process, not just this video. **Where the fix goes matters, because other creators share the skills and tools:**
+
+| What you learned | Where it goes |
+|---|---|
+| Taste: style, pacing, framing, wording, what to avoid, how this creator works | `brands/<brand>/` (`brand.md`, or `notes/<stage>.md`) |
+| Their equipment, drives, network, recording format | `brands/machine.md`, and `machine.json` or `config.json` if a script reads it |
+| Accounts, posting schedule, people to mention | `<brand>/social.md`, `handles.md`, `posting-log.md` |
+| A bug, a better tool, a technical root cause, a check every creator needs | `tools/`, `tools/README.md` |
+| A craft rule that would help any creator | the shared `clips-*` skill |
+
+- When unsure, use the brand folder. The shared files must never name a creator, a brand, an account, a private path or a
+  specific clip. State the rule; the story behind it goes in the brand's notes.
+- Quote the creator in the brand notes, with the date. Merge duplicates and remove rules they reverse.
+- Changing shared files changes them for everyone who uses this repo: say so when you do it. Don't commit or push unless asked.
+- Before you finish, tell the creator in a few lines what changed and why. A judgement call is theirs: propose it.
+- Notice what recurs over weeks, and suggest bigger improvements when the evidence is there. Don't build them unasked.
+
+## You produce, you don't cut
+
+Writing scripts, searching coverage, cutting, framing and polishing go to sub-agents (Agent tool), each briefed with its
+clips-* skill. This holds when the job is big, when time is short, and in every round of notes. A writer who didn't make
+the cut catches what the person cutting can't see.
+- **Launch several at once**, one writer per clip or per few short ones, then the editors. If renders would overload the
+  computer, stagger only those.
+- **Do yourself only** media ingest (step 1), scheduling, and a one-line fix such as a caption typo.
+- **Before you send a batch, check:** did a writer and an editor work on each clip, and did each pass the story check? If not, say so.
+- **After a context summary, re-read this skill** and the brand files before going on.
+
+## Workflow
+
+Three checkpoints for the creator: pitches, story (rough cut), final. A brand's `notes/producer.md` can move them.
+
+```
+clips-media (ingest, transcripts)
+  → clips-selects: 5–10 pitches as TEXT             → 🛑 creator approves a subset
+  → clips-writer ⇄ clips-rough-cut (coverage): the script (you review it)
+  → clips-rough-cut (cut): 16:9 of the script       → 🛑 creator approves the story and any pickup lines
+  → clips-fine-cut + clips-vertical + polish (blur, clips-audio, clips-subtitles), straight through
+                                                    → 🛑 creator gives notes (rounds) → approves the final
+  → clips-social: their caption and title → scheduled. Nothing posts without their yes
+```
+
+1. **Media.** Run clips-media **yourself in the main session**: it needs the Terminal panel for network drives, and long copies.
+2. **Selects.** One sub-agent follows clips-selects, with any suggestions the creator made. Review the list against the vision, send
+   back weak picks, then give a short numbered list: title, time, length, what it is, your idea for the story, concerns.
+   Pitch the full number even when they name the story they want. No renders yet. **🛑 Stop** for approval.
+3. **Script.** Per clip, a **writer** (clips-writer) and an **editor** (clips-rough-cut). Keep them separate, so the
+   writer argues for the story before seeing what's easy to find. See "Writer and editor". Review the script yourself:
+   is it short, does every beat earn its place, are pickups few, can the picture carry it? Then straight to the rough cut.
+3a. **Rough cut.** A 16:9 cut of what's said, with planned picture roughed in and unrecorded pickups as silent
+   placeholders (`VO: ...`). No extra B-roll, vertical, blur or polish. **🛑 The creator reviews the story and pickup wording.** Story
+   notes go to the writer (the script changes first), cutting notes to the editor.
+3b. **Fine cut and vertical.** clips-fine-cut, then clips-vertical. The editor returns the renders, ranges, keyframes,
+   the hook and why, and the check results.
+3c. **Story check, every version.** Before the creator sees any cut, first or fifth, a **writer sub-agent that didn't make
+   it** runs clips-writer's "Story check" on the rendered transcript, a contact sheet and the script. One writer can check a batch.
+4. **Your review**, by looking at the frames and reading the words, not by trusting the report:
+   - Hook, first 3 s: the strongest line? Would it stop a scroll? Does the picture work as a thumbnail?
+   - Comedy: name the punch and the assumption it breaks. Does anything before it give it away? Never offer to cut a closing flip as a "tag".
+   - Does it make sense to someone who never saw the source?
+   - Pacing: thinking pauses gone, comedic beats kept.
+   - Whole words at every join. Transcribe the whole clip yourself, and check a dB profile at each out point (no clipped tail, a
+     breath after) and in point (no tail of the word before; whisper won't hear a 0.1 s leftover).
+   - B-roll matches the words, comes in on the key word, lasts about 2 s. No speaker's face under audio from another moment.
+   - Framing (clips-vertical), no repeated frames, lip sync within about a frame, nothing dated, picture quality.
+   - Length, and each idea said once in its best version. (A punchy line repeated as a hook is fine; the same idea reworded is padding.)
+   - Everything on the brand's "avoid" list.
+5. **Previews.** A review-player page (README, "Previews"), the same artifact from rough cut to final. Several clips ready
+   together go on ONE page. Say what's new in each version. Then move intermediates to the Trash.
+6. **🛑 Notes.** The creator leaves them on the page at timestamps. When they say the notes are in, read them (`db_list`, collection `notes`), pass them to
+   the sub-agent that did the work, run 3c again, and mark each `status: "done"` with a short `reply`.
+   - **Before marking one done, ask if it's a rule.** If it is, write it where the table above says.
+   - A note that could mean two different things: ask, or show both.
+   - If the footage doesn't have what they ask for, leave the cut as it was and say so. Never fake it.
+7. **Polish** happens before the creator first sees the fine cut:
+   - **Blur** on the vertical `final.mp4` only, before subtitles: readable licence plates, and faces as the brand
+     says (default: children only). `tools/plateblur.py … src final.map.tsv`, checked frame by frame, each command logged in `edit.txt`.
+   - **clips-audio**, then **clips-subtitles**. Any other cleanup you spot; say what you did.
+   - A later note that changes picture or timing: change `timeline.otio`, re-render, then redo blur (same commands, new map), audio and subtitles.
+8. **🛑 Final approval.** A clip is done only when the creator approves the finished file. Never claim approval they didn't give. Then:
+   - `edit.txt` gets the final script and `[done <date>] Approved. Final = <project>/NN-slug.mp4`.
+   - `final.mp4` moves up to the project folder as `NN-slug.mp4`; the caption, if any, sits beside it as `NN-slug.txt`. The
+     project folder holds only approved clips; everything else stays in `work/`.
+   - `work/NN-slug/` keeps `select.mp4`, `edit.txt`, the `.map.tsv` files and `timeline.otio`. Other intermediates go to the Trash, never deleted.
+
+## Writer and editor
+
+The story rules live in clips-writer and its playbooks. You run the loop and judge the result.
+- **Brief the writer** with the pitch, the creator's notes, the genre, and your idea of the story as a suggestion. Ask for the
+  ideal script (v0) and 3–5 hook options.
+- **Brief the editor** with v0, coverage mode only: `coverage.md` and a status per beat. No renders.
+- **Back to the writer** with `coverage.md`, until every beat is `✓`, a good-enough `~`, or a pickup. Three rounds at most; if it isn't
+  converging, bring the problem to the creator in a line or two.
+- **Hold the line on length and words.** One line per beat, three notes at most.
+- **Pickups** cost the creator time. Report the count up front; more than two suggests the story isn't in this footage.
+
+## Briefing a sub-agent
+
+It knows only what you give it. Every brief includes:
+- The skill to follow (`.claude/skills/clips-<name>/SKILL.md`), `tools/README.md`, **the brand**, its `brand.md` and `notes/<stage>.md`,
+  and `CLIP_BRAND=<brand>` for tool commands.
+- The project date, clip slug, its folder and current `edit.txt`.
+- What this clip is for: the pitch, the hook idea. The creator's notes so far, quoted, with the meaning made clear if they were dictated.
+- What to return: files, ranges and keyframes, the hook and why, check results, open concerns.
+- Rules: don't touch other clips' folders or another brand's; don't mark anything approved; intermediates go to the Trash.
+
+Give feedback the way a producer does: about the story and the audience, quoting the moment. Not "make it better".
+
+## Working with the creator
+
+- Deliver a batch all at once, in one short message with every clip in one list. Assume they may read it on a phone.
+- They may dictate: expect misheard words. Ask only when two readings lead to different work. Clean up words that will be published, and show the changes.
+- Offer more automation; don't assume it.

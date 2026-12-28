@@ -1,0 +1,464 @@
+#!/usr/bin/env python3
+"""Clip timelines (OpenTimelineIO): convert, edit, render.
+
+A clip's edit is one .otio file (its clip folder's timeline.otio): V1 picture, A1 dialogue, A2 and up
+patches / room tone / music. Times are STREAM time (the recording's own clock, like make-select.sh ranges).
+Spec: tools/README.md "Timelines (.otio)".
+
+  tools/timeline.py from-ranges <date> <NN-slug> "<ranges>" "<crop>" [--out file.otio] [--legacy-rounding]
+      make-select.sh ranges + crop string -> timeline (same frames, same sound as make-select.sh renders).
+      Times are kept as written. --legacy-rounding rounds them as make-select.sh did before 2026-12-16 (6
+      significant digits), to rebuild an old render exactly; check with a frame-map diff.
+  tools/timeline.py crop <file.otio> "<x0>x1;x0>x1;...>"
+      Sets each V1 clip's crop pan (one entry per V1 clip in order, the last repeats), as make-select.sh's crop.
+  tools/timeline.py swap <file.otio> <cut_in> <cut_out> <with_in> <with_out> [--xfade 0.004]
+                    [--gain 1] [--roomtone <from>] [--label text]
+      Word swap on A1: cut cut_in..cut_out (stream time) out of the A1 clip that holds it and put
+      with_in..with_out of the recording in its place, with S-curve crossfades centred on both joins. The line
+      gets shorter (or longer) by the difference; the picture doesn't move. If shorter, the end of that
+      picture clip is filled on A2 with room tone read from the recording at <from> (a quiet stretch).
+  tools/timeline.py render <file.otio> <kind> [--wide] [--out file.mp4] [--why "..."]
+      Renders <kind>.mp4 + <kind>.map.tsv into the clip folder (or --out, map next to it) and logs it in
+      edit.txt (not with --out). Vertical uses each V1 clip's crop pan; --wide ignores crops (16:9).
+  tools/timeline.py show <file.otio>
+      One line per item: track, record time, source range, crop, gain.
+"""
+import os, sys, json, math, subprocess, tempfile, datetime, urllib.parse
+from decimal import Decimal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+try:
+    import opentimelineio as otio
+    import numpy as np
+except ImportError:  # system python: re-run with the venv that has opentimelineio + numpy
+    py = os.path.join(HERE, ".venv-align", "bin", "python")
+    os.execv(py, [py, os.path.abspath(__file__), *sys.argv[1:]])
+sys.path.insert(0, HERE)
+from _common import ROOT, clip_dir, source, hms
+
+NS = "bike_curious"     # our metadata namespace on every object (historic name; every saved timeline uses it, so keep it)
+FPS = 30
+SR = 48000
+EPS = 0.0001            # make-select.sh: trim this far before a frame's time so rounding never drops it
+EDGE_FADE = 0.003       # make-select.sh: backup fade from/to each zero crossing
+ZC_WIN = 0.010          # make-select.sh / zerocross.py: zero-crossing search window
+RT = lambda s: otio.opentime.RationalTime(round(s * FPS, 6), FPS)
+def sec(rt): return round(rt.to_seconds(), 6)
+def f6(x): return f"{x:.6f}"
+
+# ---------------------------------------------------------------- source facts (as make-select.sh reads them)
+_probe = {}
+def probe(src):
+    if src not in _probe:
+        q = lambda *a: subprocess.run(["ffprobe", "-v", "error", *a, "-of", "csv=p=0", src],
+                                      capture_output=True, text=True).stdout.split("\n")[0].strip().rstrip(",")
+        foff = float(q("-show_entries", "format=start_time") or 0)
+        tb = q("-select_streams", "v:0", "-show_entries", "stream=time_base")
+        vstart = float(q("-select_streams", "v:0", "-show_entries", "stream=start_time") or 0)
+        dur = float(q("-show_entries", "format=duration"))
+        n, d = (int(x) for x in tb.split("/"))
+        _probe[src] = dict(foff=foff, tbn=n, tbd=d, vstart=vstart - foff, dur=dur)
+    return _probe[src]
+
+def vframes(src, t, span):
+    """make-select.sh vframes(): real video frame times (file-relative) from the first at or after t (1 ms
+    tolerance), covering about span s. Returns floats rounded like its printf %.6f."""
+    p = probe(src); f = p["foff"]
+    a = f + t - 2 if f + t > 2 else 0
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-read_intervals",
+                          f"{a:.6f}%{f + t + span + 1:.6f}", "-show_entries", "packet=pts", "-of", "csv=p=0", src],
+                         capture_output=True, text=True).stdout
+    pts = sorted({int(x.split(",")[0]) for x in out.split() if x.split(",")[0].lstrip("-").isdigit()})
+    xs = [x * p["tbn"] / p["tbd"] - f for x in pts]
+    return [float(f6(x)) for x in xs if x >= t - 0.001]
+
+def secs6g(x):
+    """make-select.sh's secs() before 2026-12-16: awk printed with OFMT %.6g, so a time over 1000 s kept only 2
+    decimals (2:15:47.128 -> 8147.13) and over 10000 s only 1. from-ranges --legacy-rounding uses it, to
+    rebuild a clip rendered before the fix exactly as it was."""
+    p = [float(v) for v in str(x).split(":")]
+    v = p[0] * 3600 + p[1] * 60 + p[2] if len(p) == 3 else (p[0] * 60 + p[1] if len(p) == 2 else p[0])
+    return v if v == int(v) else float(f"{v:.6g}")
+
+def secs(x):
+    p = [float(v) for v in str(x).split(":")]
+    return round(p[0] * 3600 + p[1] * 60 + p[2] if len(p) == 3 else (p[0] * 60 + p[1] if len(p) == 2 else p[0]), 6)
+
+def slots(frames, nf):
+    """make-select.sh slot rule: each real frame takes the next 1/30 slot, a frame before a dropped-frame gap
+    holds for the missing slots. Returns [(slot, frame_index_i, frame_time)] for slots 0..nf-1 and the
+    first frame after them (where @+ continues)."""
+    out, s, nxt = [], 0, None
+    for i, t in enumerate(frames):
+        if s >= nf: nxt = t; break
+        k = int((frames[i + 1] - t) * 30 + 0.5) if i + 1 < len(frames) else 1
+        k = max(k, 1)
+        for _ in range(k):
+            if s < nf: out.append((s, i, t)); s += 1
+    if nxt is None:
+        # first frame whose slot index reaches nf (same as make-select's VNEXT awk)
+        s = 0
+        for i in range(1, len(frames)):
+            s += max(int((frames[i] - frames[i - 1]) * 30 + 0.5), 1)
+            if s >= nf: nxt = frames[i]; break
+    return out, nxt
+
+# ---------------------------------------------------------------- timeline building blocks
+def media_ref(src, otio_dir):
+    p = probe(src)
+    rel = os.path.relpath(src, otio_dir)
+    return otio.schema.ExternalReference(
+        target_url=urllib.parse.quote(rel),  # relative to the .otio's folder
+        available_range=otio.opentime.TimeRange(RT(0), RT(p["dur"])))
+
+def md(item):
+    return item.metadata.setdefault(NS, {})
+
+def new_timeline(name, date):
+    tl = otio.schema.Timeline(name=name, global_start_time=RT(0))
+    tl.metadata[NS] = {"format": 1, "stream": date, "fps": FPS,
+                       "notes": "times are stream time (s * 30); see tools/README.md 'Timelines (.otio)'"}
+    for nm, kind in (("V1", otio.schema.TrackKind.Video), ("A1", otio.schema.TrackKind.Audio)):
+        tl.tracks.append(otio.schema.Track(name=nm, kind=kind))
+    return tl
+
+def track(tl, name, kind=None):
+    for t in tl.tracks:
+        if t.name == name: return t
+    t = otio.schema.Track(name=name, kind=kind or otio.schema.TrackKind.Audio); tl.tracks.append(t); return t
+
+def from_ranges(date, slug, ranges, crop, out=None, legacy=False):
+    src = source(date)
+    otio_dir = os.path.dirname(os.path.abspath(out)) if out else clip_dir(date, slug)
+    tl = new_timeline(slug, date)
+    tl.metadata[NS].update({"from_ranges": ranges, "from_crop": crop})
+    if legacy: tl.metadata[NS]["legacy_rounding"] = True
+    tsec = secs6g if legacy else secs
+    V, A = track(tl, "V1"), track(tl, "A1")
+    crops = crop.split(";") if crop != "wide" else []
+    vnext = None
+    for n, piece in enumerate(ranges.split(",")):
+        vspec = None
+        if "@" in piece: piece, vspec = piece.split("@")
+        a, e = (tsec(x) for x in piece.split("-"))
+        fl = vframes(src, a, e - a + 1)
+        if not fl: sys.exit(f"no video frames at {a}")
+        s = fl[0]
+        d = float(Decimal(str(e)) - Decimal(f6(s)))            # bc scale=6: exact
+        nf = int(d * 30); nf += 1 if nf < d * 30 - 0.001 else 0
+        if vspec is None: vt, pfl = s, fl
+        else:
+            vt = vnext if vspec == "+" else tsec(vspec)
+            if vt is None: sys.exit("@+ needs a piece before it")
+            pfl = vframes(src, vt, d + 1); vt = pfl[0]
+        _, vnext = slots(pfl, nf)
+        label = f"{n + 1}: {hms(s)}-{hms(e)}" + (f" over {hms(vt)}" if vspec else "")
+        vc = otio.schema.Clip(name=label, media_reference=media_ref(src, otio_dir),
+                              source_range=otio.opentime.TimeRange(RT(vt), otio.opentime.RationalTime(nf, FPS)))
+        md(vc)["pan_span"] = d   # make-select.sh pans reach x1 at the sound's length d, not the clip's whole frames
+        if crops: set_crop(vc, crops[n] if n < len(crops) else crops[-1])
+        V.append(vc)
+        ac = otio.schema.Clip(name=label, media_reference=media_ref(src, otio_dir),
+                              source_range=otio.opentime.TimeRange(RT(s), RT(d)))
+        A.append(ac)
+        pad = nf / FPS - d
+        if pad > 1e-7: A.append(otio.schema.Gap(source_range=otio.opentime.TimeRange(RT(0), RT(pad))))
+    return tl
+
+def set_crop(vc, spec):
+    """segment-relative pan, like keyframes on a clip in an editor: "x0>x1" puts x0 on the clip's first frame and
+    reaches x1 at pan_span (make-select.sh's d) or else at the clip's end."""
+    x0, x1 = (float(v) for v in (spec.split(">") * 2)[:2])   # "600" = "600>600", as in make-select.sh
+    m = md(vc); span = m.get("pan_span", sec(vc.source_range.duration))
+    m["crop"] = {"x": [[0.0, num(x0)], [span, num(x1)]]}
+
+def set_crops(otio_path, spec):
+    tl = otio.adapters.read_from_file(otio_path)
+    V = [c for c in track(tl, "V1") if isinstance(c, otio.schema.Clip)]
+    fr = spec.split(";")
+    for i, c in enumerate(V): set_crop(c, fr[i] if i < len(fr) else fr[-1])
+    otio.adapters.write_to_file(tl, otio_path, indent=1)
+    print(f"set crops on {len(V)} V1 clips" + (f" (last entry repeated for {len(V) - len(fr)})" if len(fr) < len(V) else ""))
+
+def plain(v):
+    """OTIO AnyDictionary / AnyVector -> dict / list"""
+    if hasattr(v, "items"): return {k: plain(x) for k, x in v.items()}
+    if isinstance(v, (str, bytes)): return v
+    if hasattr(v, "__iter__"): return [plain(x) for x in v]
+    return v
+
+def num(x): return int(x) if float(x) == int(x) else x
+
+# ---------------------------------------------------------------- reading a timeline back
+def src_path(clip, otio_path):
+    url = urllib.parse.unquote(clip.media_reference.target_url)
+    if url.startswith("file://"): url = url[7:]
+    return url if os.path.isabs(url) else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(otio_path)), url))
+
+def items(trk):
+    """[(kind, obj, rec_start_s, rec_dur_s, head_ext_s, tail_ext_s)] with transition overlaps."""
+    out, pos = [], 0.0
+    ch = list(trk)
+    for i, it in enumerate(ch):
+        if isinstance(it, otio.schema.Transition): continue
+        dur = sec(it.source_range.duration)
+        prev = ch[i - 1] if i > 0 and isinstance(ch[i - 1], otio.schema.Transition) else None
+        nxt = ch[i + 1] if i + 1 < len(ch) and isinstance(ch[i + 1], otio.schema.Transition) else None
+        head = sec(prev.in_offset) if prev else 0.0
+        tail = sec(nxt.out_offset) if nxt else 0.0
+        out.append(("gap" if isinstance(it, otio.schema.Gap) else "clip", it, pos, dur, head, tail))
+        pos = round(pos + dur, 6)
+    return out
+
+def pan_x(c, i, wide):
+    """crop left edge on real frame i of V clip c, as make-select.sh: x0+(x1-x0)*i/30/d"""
+    if wide or "crop" not in c.metadata.get(NS, {}): return -1.0
+    k = c.metadata[NS]["crop"]["x"]
+    (t0, x0), (t1, x1) = k[0], k[-1]
+    if len(k) > 2:  # piecewise: find the segment holding t = i/30
+        t = i / 30
+        for (ta, xa), (tb, xb) in zip(k, k[1:]):
+            if t <= tb or (tb, xb) == tuple(k[-1]): (t0, x0), (t1, x1) = (ta, xa), (tb, xb); break
+        return x0 + (x1 - x0) * (i / 30 - t0) / (t1 - t0)
+    return x0 + (x1 - x0) * i / 30 / t1 if t1 > 0 else x0
+
+# ---------------------------------------------------------------- audio
+def decode(src, start, dur, mono=False):
+    """the recording's sound start..start+dur, decoded exactly as make-select.sh does (seek <=3 s early,
+    trim in the filter). float32, stereo (or mono for the zero-crossing search like zerocross.py)."""
+    pre = start if start < 3 else 3
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f6(start - pre), "-t", f6(dur + pre + 2), "-i", src, "-vn",
+                          "-af", f"atrim=start={f6(pre)}:end={f6(pre + dur)},asetpts=PTS-STARTPTS",
+                          "-ac", "1" if mono else "2", "-ar", str(SR), "-f", "f32le", "-"],
+                         capture_output=True, check=True).stdout
+    a = np.frombuffer(raw, dtype="<f4")
+    return a if mono else a.reshape(-1, 2)
+
+def zerocross(x):
+    """zerocross.py: first crossing in the first 10 ms, last in the last 10 ms (sample indices)."""
+    n, w = len(x), int(ZC_WIN * SR)
+    def crossing(rng):
+        for i in rng:
+            if 0 < i < n and (x[i] == 0 or (x[i - 1] < 0) != (x[i] < 0)):
+                return i if abs(x[i]) <= abs(x[i - 1]) else i - 1
+        return None
+    zi = crossing(range(1, min(w, n)))
+    zo = crossing(range(n - 1, max(n - w, 1), -1))
+    return (zi or 0) / SR, (zo / SR if zo is not None else n / SR)
+
+def s_curve(n, up):
+    """S-curve fade (sin^2 / cos^2, gains sum to 1), as the 2026-12-16 car->bike splice used."""
+    g = np.sin(np.linspace(0, np.pi / 2, n)) ** 2
+    return g if up else g[::-1]
+
+def clip_audio(c, otio_path, head, tail):
+    src = src_path(c, otio_path); m = c.metadata.get(NS, {})
+    s, d = sec(c.source_range.start_time), sec(c.source_range.duration)
+    start, dur = s - head - EPS, d + head + tail
+    x = decode(src, start, dur).astype(np.float64)
+    n = len(x)
+    g = np.ones(n)
+    zc = m.get("zero_cross", True)
+    if zc and (head == 0 or tail == 0):
+        # make-select.sh joins: silence outside the zero crossings, 3 ms linear fade from/to them
+        zi, zo = zerocross(decode(src, start, dur, mono=True))
+        fo = zo - EDGE_FADE
+        if not fo > zi: zi, fo = 0.0, dur - EDGE_FADE
+        t = np.arange(n) / SR
+        if head == 0: g *= np.clip((t - zi) / EDGE_FADE, 0, 1)
+        if tail == 0: g *= np.clip((fo + EDGE_FADE - t) / EDGE_FADE, 0, 1)
+    if head > 0: k = int(round(head * 2 * SR)); g[:k] *= s_curve(k, True)       # centred crossfade
+    if tail > 0: k = int(round(tail * 2 * SR)); g[n - k:] *= s_curve(k, False)
+    fi, fo2 = m.get("fade_in", 0), m.get("fade_out", 0)
+    if fi: k = int(round(fi * SR)); g[:k] *= s_curve(k, True)
+    if fo2: k = int(round(fo2 * SR)); g[n - k:] *= s_curve(k, False)
+    return x * (g * m.get("gain", 1.0))[:, None]
+
+def mix(tl, otio_path, total_s):
+    N = int(round(total_s * SR))
+    out = np.zeros((N, 2))
+    for trk in tl.tracks:
+        if trk.kind != otio.schema.TrackKind.Audio or not trk.enabled: continue
+        for kind, it, pos, dur, head, tail in items(trk):
+            if kind != "clip" or not it.enabled: continue
+            a = clip_audio(it, otio_path, head, tail)
+            i0 = int(round((pos - head) * SR)); want = int(round((pos + dur + tail) * SR)) - i0
+            a = a[:want] if len(a) >= want else np.vstack([a, np.zeros((want - len(a), 2))])
+            lo, hi = max(i0, 0), min(i0 + want, N)
+            if hi > lo: out[lo:hi] += a[lo - i0:hi - i0]
+    return out
+
+# ---------------------------------------------------------------- render
+_checked = set()
+def check_source(src):
+    if src in _checked: return
+    r = subprocess.run([os.path.join(HERE, "source-check.py"), src], capture_output=True, text=True)
+    if r.returncode: sys.exit(r.stderr.strip())
+    _checked.add(src)
+
+def render(otio_path, kind, wide=False, out=None, why=""):
+    tl = otio.adapters.read_from_file(otio_path)
+    V = next(t for t in tl.tracks if t.kind == otio.schema.TrackKind.Video)
+    clipdir = os.path.dirname(os.path.abspath(otio_path))
+    file = out or os.path.join(clipdir, f"{kind}.mp4")
+    mapf = os.path.splitext(file)[0] + ".map.tsv"
+    inputs, filt, cat, rows, gf, n = [], "", "", [], 0, 0
+    for k, (typ, c, pos, dur, _, _) in enumerate(items(V)):
+        nf = int(round(dur * FPS))
+        if typ == "gap" or not c.enabled:
+            inputs += ["-f", "lavfi", "-t", f6(nf / FPS), "-i", f"color=black:s={'1920x1080' if wide else '1080x1920'}:r=30"]
+            filt += f"[{count_inputs(inputs) - 1}:v]trim=end_frame={nf},setpts=N/(30*TB),setsar=1[v{k}];"
+            rows += [(gf + j, -1, -1.0, -1.0) for j in range(nf)]
+            gf += nf; cat += f"[v{k}]"; continue
+        n += 1
+        src = src_path(c, otio_path); check_source(src)
+        vs = sec(c.source_range.start_time)
+        pfl = vframes(src, vs, nf / FPS + 1)
+        if not pfl or abs(pfl[0] - vs) > 0.001: sys.exit(f"V1 clip {n}: {vs} is not a frame time (first frame {pfl[:1]})")
+        vsx = vs - EPS; vpre = vsx if vsx < 3 else 3
+        inputs += ["-ss", f6(vsx - vpre), "-t", f6(nf / FPS + vpre + 2), "-i", src]
+        idx = count_inputs(inputs) - 1
+        cm = c.metadata.get(NS, {}).get("crop")
+        if wide: vf = "scale=1920:1080,setsar=1"
+        else:
+            if not cm: sys.exit(f"V1 clip {n} has no crop; render --wide or add one")
+            ks = cm["x"]
+            for _, x in ks:
+                if not 0 <= x <= 1312: sys.exit(f"crop x {x} out of range 0-1312")
+            (t0, x0), (t1, x1) = ks[0], ks[-1]
+            if len(ks) > 2: sys.exit("multi-keyframe crops: render support not written yet (two keys per clip)")
+            if x0 == x1 and float(x0) == int(x0):
+                vf = f"crop=608:1080:{int(x0)}:0,scale=1080:1920:flags=lanczos,setsar=1"
+            else:
+                L = int(min(x0, x1)); c_ = math.ceil(max(x0, x1)); ww = 608 + c_ - L + 2; ww += ww % 2
+                if L + ww > 1920: L = 1920 - ww
+                dx = f"({num(x0)}-{L})+({num(x1)}-{num(x0)})*in/30/{f6(t1)}"
+                vf = (f"crop={ww}:1080:{L}:0,format=yuv444p,perspective=x0='{dx}':y0=0:x1='{dx}+{ww}':y1=0:"
+                      f"x2='{dx}':y2=H:x3='{dx}+{ww}':y3=H:interpolation=cubic:eval=frame,crop=608:1080:0:0,"
+                      f"scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1")
+        filt += (f"[{idx}:v]trim=start={f6(vpre)},setpts='if(eq(N,0),0,PREV_OUTPTS+max(1,round((PTS-PREV_INPTS)*TB*30))/(30*TB))',"
+                 f"trim=end={f6((nf - 0.5) / 30)},{vf}[v{k}];")
+        cat += f"[v{k}]"
+        sl, _ = slots(pfl, nf)
+        if len(sl) < nf: print(f"  note: V1 clip {n} runs past the end of the video", file=sys.stderr)
+        for s, i, t in sl:
+            rows.append((gf + s, n, t, pan_x(c, i, wide)))
+        gf += nf
+    total = gf / FPS
+    tmp = tempfile.mkdtemp(prefix="clip-tl-")
+    wav = os.path.join(tmp, "mix.wav")
+    write_wav(wav, mix(tl, otio_path, total))
+    filt += f"{cat}concat=n={len(items(V))}:v=1:a=0[v]"
+    inputs += ["-i", wav]; ai = count_inputs(inputs) - 1
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *inputs, "-filter_complex", filt,
+                    "-map", "[v]", "-map", f"{ai}:a", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
+                    "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30", "-c:a", "aac", "-b:a", "192k",
+                    "-ar", "48000", "-movflags", "+faststart", file], check=True)
+    with open(mapf, "w") as f:
+        f.write("# frame\trender_t\tsegment\tsource_t (picture, stream time in s)\tcrop_x (-1 = wide)\n")
+        for fr, seg, t, x in rows: f.write(f"{fr}\t{fr / 30:.6f}\t{seg}\t{t:.6f}\t{x:.3f}\n")
+    if not out:
+        with open(os.path.join(clipdir, "edit.txt"), "a") as f:
+            f.write(f"[{kind}] {os.path.basename(file)}  {datetime.datetime.now():%Y-%m-%d %H:%M}\n"
+                    f"timeline: {os.path.basename(otio_path)} ({'16:9' if wide else 'vertical'}, {gf} frames, {total:.3f}s)\n"
+                    f"why: {why}\n\n")
+    print(f"wrote {file} ({gf} frames, {total:.3f}s) and {os.path.basename(mapf)}")
+
+def count_inputs(inputs): return inputs.count("-i")
+
+def write_wav(path, a):
+    # float32 WAV through ffmpeg (stdlib wave is int only)
+    raw = a.astype("<f4").tobytes()
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
+                    "-c:a", "pcm_f32le", path], input=raw, check=True)
+
+# ---------------------------------------------------------------- swap (word replacement on A1)
+def swap(otio_path, cut_in, cut_out, w_in, w_out, xfade=0.004, gain=1.0, roomtone=None, label="swap"):
+    tl = otio.adapters.read_from_file(otio_path)
+    A = track(tl, "A1"); h = xfade / 2
+    hit = None
+    for kind, c, pos, dur, head, tail in items(A):
+        if kind != "clip": continue
+        s = sec(c.source_range.start_time)
+        if s < cut_in and cut_out < s + dur: hit = (c, pos, dur, s); break
+    if not hit: sys.exit("no A1 clip holds that cut (it must be inside one clip)")
+    c, pos, dur, s = hit
+    i = list(A).index(c)
+    ref = c.media_reference
+    left = c.deepcopy(); left.source_range = otio.opentime.TimeRange(RT(s), RT(cut_in - s))
+    right = c.deepcopy(); right.source_range = otio.opentime.TimeRange(RT(cut_out), RT(s + dur - cut_out))
+    mid = otio.schema.Clip(name=label, media_reference=ref.deepcopy(),
+                           source_range=otio.opentime.TimeRange(RT(w_in), RT(w_out - w_in)))
+    md(mid)["gain"] = gain
+    mk = lambda: otio.schema.Transition(name="S-curve crossfade", transition_type=otio.schema.TransitionTypes.SMPTE_Dissolve,
+                                        in_offset=RT(h), out_offset=RT(h), metadata={NS: {"curve": "sin2"}})
+    del A[i]
+    for j, it in enumerate([left, mk(), mid, mk(), right]): A.insert(i + j, it)
+    short = round((cut_out - cut_in) - (w_out - w_in), 6)
+    # keep the track's length: the following gap (or a new one) takes up the change
+    nxt = A[i + 5] if i + 5 < len(A) else None
+    if isinstance(nxt, otio.schema.Gap):
+        nxt.source_range = otio.opentime.TimeRange(RT(0), RT(sec(nxt.source_range.duration) + short))
+    elif short:
+        A.insert(i + 5, otio.schema.Gap(source_range=otio.opentime.TimeRange(RT(0), RT(short))))
+    if roomtone is not None and short > 0:
+        # room tone under the now-silent end of the picture clip: on A2, so it can overlap anything on A1
+        V = track(tl, "V1"); vend = None
+        for kind, vc, vpos, vdur, _, _ in items(V):
+            if vpos <= pos + 1e-6 < vpos + vdur: vend = round(vpos + vdur, 6)
+        A2 = track(tl, "A2"); end2 = sum(sec(x.source_range.duration) for x in A2 if not isinstance(x, otio.schema.Transition))
+        rlen = round(short + xfade, 6); start = round(vend - rlen, 6)
+        if start < end2: sys.exit("A2 is busy there")
+        if start > end2: A2.append(otio.schema.Gap(source_range=otio.opentime.TimeRange(RT(0), RT(start - end2))))
+        rt = otio.schema.Clip(name="room tone", media_reference=ref.deepcopy(),
+                              source_range=otio.opentime.TimeRange(RT(roomtone), RT(rlen)))
+        md(rt).update({"fade_in": xfade, "zero_cross": False})
+        A2.append(rt)
+    otio.adapters.write_to_file(tl, otio_path, indent=1)
+    print(f"swapped {cut_in}-{cut_out} for {w_in}-{w_out} on A1 (line {short * 1000:.0f} ms shorter)"
+          + (f", room tone {rlen:.3f}s on A2 from {roomtone}" if roomtone is not None and short > 0 else ""))
+
+# ---------------------------------------------------------------- show
+def show(otio_path):
+    tl = otio.adapters.read_from_file(otio_path)
+    for trk in tl.tracks:
+        for kind, it, pos, dur, head, tail in items(trk):
+            if kind == "gap": print(f"{trk.name}  {pos:9.4f}  gap {dur:.4f}"); continue
+            s = sec(it.source_range.start_time); m = it.metadata.get(NS, {})
+            extra = " ".join(f"{k}={json.dumps(plain(v))}" for k, v in m.items())
+            x = f" xfade-in {head*2*1000:.0f}ms" if head else ""
+            x += f" xfade-out {tail*2*1000:.0f}ms" if tail else ""
+            print(f"{trk.name}  {pos:9.4f}  {hms(s)} ({s:.6f}) +{dur:.6f}{x}  {extra}")
+
+# ---------------------------------------------------------------- CLI
+def opt(args, name, default=None, flag=False):
+    if name in args:
+        i = args.index(name)
+        if flag: args.pop(i); return True
+        v = args[i + 1]; del args[i:i + 2]; return v
+    return False if flag else default
+
+def main():
+    a = sys.argv[1:]
+    if not a: sys.exit(__doc__)
+    cmd = a.pop(0)
+    if cmd == "from-ranges":
+        out = opt(a, "--out"); legacy = opt(a, "--legacy-rounding", flag=True); date, slug, ranges, crop = a
+        tl = from_ranges(date, slug, ranges, crop, out, legacy)
+        out = out or os.path.join(clip_dir(date, slug), "timeline.otio")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        otio.adapters.write_to_file(tl, out, indent=1); print(f"wrote {out}")
+    elif cmd == "swap":
+        xf = float(opt(a, "--xfade", 0.004)); g = float(opt(a, "--gain", 1.0)); rt = opt(a, "--roomtone")
+        lab = opt(a, "--label", "swap")
+        f, ci, co, wi, wo = a
+        swap(f, secs(ci), secs(co), secs(wi), secs(wo), xf, g, secs(rt) if rt else None, lab)
+    elif cmd == "render":
+        wide = opt(a, "--wide", flag=True); out = opt(a, "--out"); why = opt(a, "--why", "")
+        render(a[0], a[1], wide, out, why)
+    elif cmd == "crop": set_crops(a[0], a[1])
+    elif cmd == "show": show(a[0])
+    else: sys.exit(__doc__)
+
+if __name__ == "__main__":
+    main()

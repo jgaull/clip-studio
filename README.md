@@ -1,0 +1,30 @@
+# Clip studio
+
+Turns long recordings into finished vertical shorts, with Claude Code as the production team: it pitches moments, writes and cuts the story, frames it for
+vertical, captions it and schedules it. You approve the pitches, the story and the final.
+
+## Start
+
+1. Clone this repo on a Mac and open the folder in Claude Code.
+2. Say **"set up my clip studio"**. Claude installs the tools, asks about your brand and fills in your settings.
+3. Say **"make clips from this video"**.
+
+## What's shared and what's yours
+
+| Shared, in this repo | Yours, in `brands/` (ignored here) |
+|---|---|
+| `.claude/skills/clips-*`: the process | `brands/<brand>/`: vision, house rules, caption style, accounts, posting log |
+| `tools/`: cutting, captions, blur, audio | `brands/machine.*`: your drives, cards and recording format |
+| `templates/`: blank brand, review pages | footage: wherever you say |
+
+- **Several brands:** one folder each. Say which one you're working on. To add one, say "add a brand".
+- **Back up `brands/`** as its own private repo; this one ignores it.
+- **Get improvements** with `git pull`. Your brand files aren't touched.
+
+## Limits today
+
+- Mac only.
+- Recordings need to be 1920x1080 landscape at about 30 fps. The process is built around long recordings of someone talking.
+- Scheduling posts goes through [Metricool](https://metricool.com); otherwise post by hand.
+
+`tools/models/yamnet.*` is Google's YAMNet (Apache License 2.0).
