@@ -11,9 +11,10 @@ The first 3 seconds decide whether a stranger keeps watching.
 5. **Repeating a punchy line is a strength.** Shorts loop, so a line heard first and again in place smooths the loop and plants the joke. (The same *idea* in new words is padding.)
 6. **Don't tack the hook onto the end.** The loop already replays it.
 7. **Play the whole hook line**, not just its last part. If the joke reacts to a sound, open on the sound.
-8. **A face helps**: the opening frame often becomes the thumbnail. The story still comes first; don't reorder or drop the setup just to open on one.
-9. **Motion beats stillness.** Keep hook sentences short and dense.
-10. **Say in one line why**, in the script's notes.
+8. **The premise line right after the hook can stay**, even if it sounds redundant. Don't trim it by default.
+9. **A face helps**: the opening frame often becomes the thumbnail. The story still comes first; don't reorder or drop the setup just to open on one.
+10. **Motion beats stillness.** Keep hook sentences short and dense.
+11. **Say in one line why**, in the script's notes.
 
 ## Types
 

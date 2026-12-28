@@ -50,8 +50,8 @@ About 1.5 minutes at most unless the brand says otherwise, and going over must b
 ## Steps
 
 1. **Read** the pitch, the creator's notes, and the transcript around the select; search the whole recording for the topic.
-   **Look at the footage before you write:** if the story is about anything other than the person talking, sample frames and
-   count the strong shots. Only a handful? Tell the producer first.
+   **Look at the footage before you write:** if the story is about anything other than the person talking, search the picture
+   (`tools/visual.py find <date> "<query>"`; README, "Picture search") and count the strong shots. Only a handful? Tell the producer first.
 2. **List what must be seen**, above all the unusual thing someone *does*. Each gets a beat with its picture. Then write the
    ideal script (v0) from the genre's structure, before looking for takes, with 3–5 hook options. Plan the reaction: who reacts, and is their face on screen?
 3. **Editor's coverage pass** → `coverage.md`.
@@ -69,7 +69,7 @@ About 1.5 minutes at most unless the brand says otherwise, and going over must b
 Before the creator sees any version, a writer who didn't make the cut checks **what's on screen now**. This is not a defence of
 old lines: cutting is good, and no cut has to be justified.
 
-1. **Cold read.** Read only the transcript of the *rendered* clip, with sounds marked, before the script. In one sentence, what's the story? Where would a stranger be lost?
+1. **Cold read.** Read only the transcript of the *rendered* clip, with sounds marked, before the script. In one sentence, what's the story? Where would a stranger be lost? Any half-sentence, unanswered question, or "it" with nothing named?
 2. **Name what this story can't work without**: usually two to four things, such as the setup, the turn, the punch, a reaction, a sound.
 3. **Check each one is there**, and that a stranger would catch it: whole, audible, visible, in the right place. Does everything else serve the story? If not, cut more.
 4. **Test words against pictures** on a contact sheet: does the claim match what's shown?

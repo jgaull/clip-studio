@@ -24,7 +24,7 @@ and draft answers for them to correct: that's quicker than a blank page. Skip an
 
 1. **The brands.** Which one first? One folder per brand with its own audience, style or accounts. Two shows sharing all three are one brand.
 2. **The footage.** What do they record with, how long, landscape or vertical, what resolution and frame rate? Get one real file and run
-   `tools/source-check.py` on it. **Do this early.** The cutting tools need 1920x1080 landscape at about 30 fps, and the process suits
+   `tools/normalize.py --check` on it. **Do this early.** It says whether the footage fits, will be converted, or can't be used, and the process suits
    long recordings of someone talking. If their footage is something else, say plainly what works today and what would have to be built (README, "Source format").
 3. **Storage.** Where should projects live (a long recording can be 70 GB), and where are recordings backed up? Use exact paths, and check each exists.
 4. **Vision.** What it is, who it's for, what the clips should showcase, the goal, the tone, what to avoid, three short videos they love and why.

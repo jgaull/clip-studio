@@ -12,6 +12,7 @@
 /brands
 # Rebuilt by setup
 /tools/.venv*
+/tools/.build/
 /tools/models/*
 !/tools/models/yamnet*
 __pycache__/

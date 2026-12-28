@@ -18,9 +18,11 @@ transcript. `tools/brand.py show` prints the brand's `projects_dir` and backup f
 Done means (all inside the project's `work/` folder; the project folder itself holds only approved clips):
 - `raw/<recording>` is copied and verified, and `raw/.copy-complete` exists.
 - The recording is backed up. **If no backup folder is set or reachable, tell the creator plainly that no backup was made.**
-- A stream recorder's `.ts` has been checked for restart seams (2a) and remuxed to `.mp4` (2b).
+- A stream recorder's `.ts` has been checked for several encoder runs (2a) and remuxed to `.mp4` (2b).
 - `audio.wav`, `transcript.srt`, `transcript.json` and `transcript.txt` exist, and the audio is on the video's clock.
-- `tools/source-check.py` passes. If it doesn't (not 1920x1080 landscape at about 30 fps), the cutting tools will refuse the file: see the README, "Source format", and say so now.
+- `visual.tsv` exists (the ingest scripts make it; otherwise `tools/visual.py scan <date>`), so later steps can search the picture.
+- The recording has been normalized (2c) **before** `audio.wav` and the transcript were made, and `tools/source-check.py` passes. If it can't be (vertical, odd
+  shape), say so now.
 
 ## Steps
 
@@ -29,9 +31,10 @@ Done means (all inside the project's `work/` folder; the project folder itself h
 | Source | Command |
 |---|---|
 | A file on this computer (VOD download, camera, phone) | `tools/ingest-download.command <date> "<title>" <file>` (**moves** the file) |
-| A stream recorder's SD card (`sd_recording` in `brands/machine.json`) | `tools/ingest-sd.command <date> "<title>"` |
-| A `.ts` in the backup folder | `tools/ingest-nas.command <date>` (one read, needs one recording's disk space) |
-| Anything in the backup folder, older way | `tools/process-stream.command <date> "<title>"` (a `.ts` needs twice the space) |
+| A Twitch or other platform VOD | download it first (below), then `ingest-download.command` |
+| A stream recorder's SD card (`sd_recording` in `brands/machine.json`) | `tools/ingest-sd.command <date> "<title>" [runs]` |
+| A `.ts` in the backup folder | `tools/ingest-nas.command <date> [runs]` (one read, needs one recording's disk space) |
+| Anything in the backup folder, older way | `tools/process-stream.command <date> "<title>" [runs]` (a `.ts` needs twice the space) |
 
 - **Network drives:** Claude's own Bash often can't read them on macOS ("Operation not permitted"). Run the command in the app's Terminal
   panel (`run_in_terminal`, then `read_terminal`). Don't ask for Full Disk Access.
@@ -40,6 +43,9 @@ Done means (all inside the project's `work/` folder; the project folder itself h
   recording per project. Join them first or make a project per file.
 - A platform VOD is lower quality than the original recording, so check the backup folder for the original first. The vertical
   crop upscales a 608 px window: a low bitrate shows as softness, worst in motion. Chat isn't in the video.
+- **Downloading a VOD:** ask the creator first and check free space (a 9-hour stream can be 20–30 GB). `yt-dlp -f best -o "<folder>/%(id)s.%(ext)s" <url>`.
+  Fragmented files, odd clocks and 60 fps are all handled by step 2c.
+- **Muted stretches:** platforms silence copyrighted music. `ingest-download` lists total silence in `work/muted.txt`: don't pitch from those times.
 - Never delete or change anything on a card or the backup drive.
 
 ### 2. Copy and verify
@@ -47,35 +53,19 @@ Done means (all inside the project's `work/` folder; the project folder itself h
 - Trust only `raw/.copy-complete`: a dropped copy can leave a half-size file under its final name. If a copy fails, run the script again.
 - One reader at a time on a memory card: two make both crawl.
 
-### 2a. Check for restart seams (before the remux)
-Some stream recorders append every run to one file (GStreamer `filesink append=true`), and each run's clock
-restarts from the same value. So a crash, auto-restart, reboot or manual stop/start mid-stream leaves a
-**seam**: the timestamps jump backwards and several points in the file share the same time. If nobody
-clears the file on the recorder between events, a single file can also hold two events. Check every
-new `.ts` before the remux:
-
-```bash
-ffprobe -v error -select_streams v:0 -show_entries packet=dts_time,pos -of csv=p=0 rec.ts \
-  | awk -F, 'NR>1 && $1<p-1 {print "seam at byte", $2, ":", p, "->", $1} {p=$1}'
-```
-
-- No output means no seams. Use `dts_time`, and allow 1 s of slack: the first second of a recording has a few
-  frames with duplicate timestamps, and those aren't seams.
-- Forward jumps of about 0.5 s are not seams. They're the dropped packets that the audio gap-filling in step 3
-  handles.
-- **If you find seams, stop and tell the creator.** We have no real example yet, so no fix has been tested. Don't let
-  the remux, audio extract or transcript run on a seamed file. The remux's duration check would mislead you,
-  ffmpeg only auto-corrects backward jumps over 10 s (short crash-loop runs come out as bunched frames and A/V
-  drift), and `aresample=async=1` would drop audio at each seam. Copy the seamed file as an example and work
-  out a fix with them on it.
-- Leads for that fix (untested): split at each seam's **byte position**, not by time, because times repeat.
-  Splitting before the first audio or video packet of the new run, whichever comes first, should work. Then
-  rejoin the pieces with the concat demuxer, which re-times each piece to follow the one before. ffmpeg's
-  `subfile` protocol can read byte ranges without writing temporary pieces. Fold the 29.97 relabel (step 2b)
-  into the same pass. Stream copy drops any frames before a run's first keyframe. Report where each seam lands
-  in the new timeline, because the outage itself isn't in the file. Re-encoding alone doesn't fix seams.
-- A fake seamed file made by joining byte ranges of a real recording (each starting at byte 0) reproduces the
-  problem: `ffprobe` reported 29.5 s for 63 s of footage, and the check above found both seams.
+### 2a. Encoder runs in one file
+Some stream recorders append every encoder start to one file (GStreamer `filesink append=true`), and each run's clock starts over. So one `.ts` can hold
+a crash and restart from a minute ago, or an event from last week. The three `.ts` scripts handle it with `tools/runs.py`:
+- **One run:** carries on.
+- **Several, from one recording:** joined automatically, but only when the file's created and modified times leave under 30 min unaccounted for (so usually
+  only on the card itself: a copy loses the created time).
+- **Unclear:** the script stops with `STATUS: CHOOSE RUNS` (exit 3) and makes `work/runs.jpg`, one row of pictures per run. Look at it, and compare lengths with the
+  platform's VOD. If it's still not obvious, show the creator the sheet and ask. Then run the same command again with the runs as the last argument: `all`, `2`, `2-3` or `1,3`.
+- Joining is lossless, and sound and picture keep their offset. The time the encoder was down isn't in the file, so the picture jumps at a join.
+  `work/runs.txt` lists the joins: **don't cut a line across one**, and tell the creator where they are.
+- The backup is always the whole file, other events included. Never delete the other runs.
+- The quick scan used for network drives can miss a run under about a minute; the full read that follows catches it and stops. `runs.py scan --full` reads everything.
+- Tested on files built from real footage, with crashes cut off mid-packet. On the first real one, check lip sync just after each join.
 
 ### 2b. Remux the .ts to .mp4 (the frame-rate fix)
 Only for a recorder that needs it (`"relabel_ts_2997": true` in `brands/machine.json`; without it the scripts still
@@ -101,6 +91,12 @@ ffmpeg -i rec.ts -map 0:v -map '0:a?' -c copy -bsf:v h264_metadata=tick_rate=600
   `time_scale=60000`. `avg_frame_rate` can sit a little under
   29.97 because of dropped-frame gaps.
 
+### 2c. Normalize
+Every ingest script runs `tools/normalize.py` on the recording before anything is made from it. It measures the real frame times and does the least that works:
+nothing (already fits), a lossless rewrap, or one high-quality conversion to 1920x1080 H.264 at 30 fps (README, "Source format"). A 60 fps
+recording converts at about 12x speed, so roughly 45 min for 9 hours: tell the creator. **Never normalize a project that already has clips or a
+transcript** without checking the clocks match.
+
 ### 3. Analysis audio (critical)
 Extract with `aresample=async=1:first_pts=0` (README, "Audio clock"). Recordings can have
 dropouts; without the gap filling, a transcript has run up to 1.4 s ahead of the picture and every cut clipped words. For a new source, verify the clock at a few points across the stream.
@@ -110,4 +106,4 @@ whisper large-v3-turbo; the commands are in the README. Make the compact `transc
 
 ### 5. Report
 The file name, size, duration, format, whether the backup is in place, the transcript location, and anything unusual (split files, a
-different frame rate, audio gaps, restart seams). New facts about this creator's equipment go in `brands/machine.md`.
+different frame rate, audio gaps, joined runs and where the joins are). New facts about this creator's equipment go in `brands/machine.md`.

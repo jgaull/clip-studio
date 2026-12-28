@@ -15,13 +15,15 @@ Turn the fine cut's ranges into `final.mp4` (1080x1920) by choosing a start and 
 window (x = left edge, 0–1312, 656 = centre), always full height. See the README's crop syntax.
 
 ## Rules
-- **Headroom:** use the full 1080 height. Cropping in is a digital zoom: only if framing is truly off.
+- **Headroom:** use the full 1080 height. Cropping in is a digital zoom: only if framing is truly off. If the footage has no headroom, a crop can't add it: say so.
 - **Nose room:** leave space on the side the person faces or moves toward.
 - **Facing the camera means centred**, even with something interesting on one side.
-- **No person in shot:** there's still a subject. Centre it or put it on a third line, with the horizon near the vertical middle.
-- **Scenic pans are balanced around the centre**: about a third to two thirds across (x ≈ 437 → 875), or hold at 656. On any shot
+- **No person in shot:** there's still a subject. Centre it or put it on a third line, with the horizon near the vertical middle. Follow a passing car or bike.
+- **Scenic pans are balanced around the centre**: about a third to two thirds across (x ≈ 437 → 875), or hold at 656. Don't start at the far edge and stop at the centre. On any shot
   with strong perspective, keep the **vanishing point** in the crop's middle third throughout; measure it on frames.
-- **Person plus background:** if both don't fit, pan between them. To move between two people in one shot, `tools/split-crop.py`.
+- **Person plus background:** if both don't fit, pan between them.
+- **Two people talking: show both.** Hold them in one shot when they fit. Otherwise move with the conversation (`tools/split-crop.py`) and be on
+  whoever is reacting, not only whoever is talking.
 - **One continuous movement per shot, never a change of speed partway.** One keyframe at the start, one at the end, linear between.
   If one constant pan can't follow it, split the shot at a natural pause.
 - **Static subject, static crop.** A pan must follow real movement.

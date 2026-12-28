@@ -14,6 +14,7 @@ For clips that show what something is and get people to come or try it: an event
 ## Rules
 
 - **Show it more than you describe it.** Every beat gets a picture note.
+- **Concrete over abstract**: what you'd do there, not "a great community".
 - **The pull is the viewer's want, not the creator's opinion.**
 - **Lower the barrier.** Answer the fear that stops someone, with a real line if there is one.
 - **The invite is evergreen.** If the details aren't in the creator's words, note them for an on-screen caption; don't invent a line.

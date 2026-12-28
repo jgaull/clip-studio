@@ -30,7 +30,8 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 ## Exact cut points
 - `tools/words.py` around every join. Out point = the end of the last word kept; in point = the start of the first.
 - Listen to in points that start on "f", "s", "th" or "h": they can be placed up to 0.1 s late.
-- Check every out point with a 10–20 ms dB profile, not just whisper: a transcript can read whole with the tail gone.
+- Check every out point with a 10–20 ms dB profile, not just whisper: a transcript can read whole with the tail gone. Check in points for the
+  tail of the word before: whisper won't hear 0.1 s of it, viewers do. Start on the next word's own onset (the hiss of an "s" shows in a 4 kHz high-pass profile).
 - **Whole phrases, not just whole words.** Cutting where the speaker runs straight on leaves the voice mid-rise. Cut where a
   thought finishes, or keep the whole line.
 - Before cutting a gap or an "um", check it isn't the joke (words.py flags gaps that hold sound).
@@ -41,11 +42,14 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 - **Narration over continuous video.** Off camera, splice the voice but lay it over one unbroken shot: first piece `A-B@V`, the rest
   `A-B@+`. Pick a stretch the vertical crop can follow with one pan.
 - **Cut away to what's being talked about, on the key word**, ideally with something happening in it. The action completes
-  inside the cutaway. On a parked shot, the empty side of the frame is ready-made B-roll (`tools/motion-scan.py` finds events).
-- **About 2 s per shot**, rarely over 2.5 s.
-- **Ground on camera first**: open a section on the person talking, cut away, come back.
+  inside the cutaway: if it's cut off, start the footage a few tenths later. Don't leave a good shot early. On a parked shot, the empty side of the frame is ready-made B-roll (`tools/motion-scan.py` finds events).
+- **Find shots with `tools/visual.py find <date> "<query>"`** (README, "Picture search") before sampling frames by eye. Add `-closeup` to keep the
+  speaker out, but still check every frame of the shot for them: the scan misses some faces. Look at the sheet, then check real frames of the ones you'd use: does it show the key word, can the vertical crop hold it, is
+  the light good? Prefer different places over several shots of one. If nothing fits, say so.
+- **About 2 s per shot**, rarely over 2.5 s. That suits fast talk: a clip about being somewhere can hold its shots longer.
+- **Ground on camera first**: open a section on the person talking, cut away, come back. A closer can start and end on them with one shot in between.
 - **Don't let B-roll imply something about real people.** Over a sensitive line, stay on the speaker.
-- **J-cuts and L-cuts** smooth joins, especially coming back from B-roll.
+- **J-cuts** (the next sound starts under the old picture) **and L-cuts** (the old sound runs over the new picture) smooth joins, especially coming back from B-roll.
 - Check B-roll frames for stray hands or bodies at the edge.
 
 ## Verify, then hand off

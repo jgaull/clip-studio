@@ -63,7 +63,7 @@ clips-media (ingest, transcripts)
   → clips-selects: 5–10 pitches as TEXT             → 🛑 creator approves a subset
   → clips-writer ⇄ clips-rough-cut (coverage): the script (you review it)
   → clips-rough-cut (cut): 16:9 of the script       → 🛑 creator approves the story and any pickup lines
-  → clips-fine-cut + clips-vertical + polish (blur, clips-audio, clips-subtitles), straight through
+  → clips-fine-cut + clips-vertical + polish (clips-audio, clips-subtitles), straight through
                                                     → 🛑 creator gives notes (rounds) → approves the final
   → clips-social: their caption and title → scheduled. Nothing posts without their yes
 ```
@@ -101,10 +101,10 @@ clips-media (ingest, transcripts)
    - A note that could mean two different things: ask, or show both.
    - If the footage doesn't have what they ask for, leave the cut as it was and say so. Never fake it.
 7. **Polish** happens before the creator first sees the fine cut:
-   - **Blur** on the vertical `final.mp4` only, before subtitles: readable licence plates, and faces as the brand
-     says (default: children only). `tools/plateblur.py … src final.map.tsv`, checked frame by frame, each command logged in `edit.txt`.
+   - **Blur children's faces only.** No licence plates, no adults, nothing else, unless the creator asks for that specific blur. If a
+     child's face is recognisable, blur it on the vertical `final.mp4` before subtitles: `tools/plateblur.py … src final.map.tsv`, checked frame by frame, each command logged in `edit.txt`.
    - **clips-audio**, then **clips-subtitles**. Any other cleanup you spot; say what you did.
-   - A later note that changes picture or timing: change `timeline.otio`, re-render, then redo blur (same commands, new map), audio and subtitles.
+   - A later note that changes picture or timing: change `timeline.otio`, re-render, then redo any blur (same commands, new map), audio and subtitles.
 8. **🛑 Final approval.** A clip is done only when the creator approves the finished file. Never claim approval they didn't give. Then:
    - `edit.txt` gets the final script and `[done <date>] Approved. Final = <project>/NN-slug.mp4`.
    - `final.mp4` moves up to the project folder as `NN-slug.mp4`; the caption, if any, sits beside it as `NN-slug.txt`. The

@@ -1,15 +1,16 @@
 #!/bin/bash
 # Copy a recording from the brand's backup folder (recordings_dir) to this Mac and transcribe it.
-# Usage: tools/process-stream.command 2026-12-06 ["title"]
+# Usage: tools/process-stream.command 2026-12-06 ["title"] [runs]     runs: see ingest-sd.command
 # The stream folder is "<date> <title>"; an existing one is found by its date.
 set -uo pipefail
 DATE="${1:?date YYYY-MM-DD}"
 Y=${DATE:0:4}; M=${DATE:5:2}; D=${DATE:8:2}
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VARS="$("$ROOT/tools/brand.py" sh)" || { echo "STATUS: FAILED"; exit 1; }; eval "$VARS"   # PROJECTS, RECORDINGS (backup folder), SD_RECORDING, RELABEL
+. "$ROOT/tools/runs.sh"   # choose_runs
 # RELABEL ("relabel_ts_2997" in brands/machine.json): the recorder labels 29.97 fps video as 30; fix the label.
 BSF=(); [ -n "$RELABEL" ] && BSF=(-bsf:v h264_metadata=tick_rate=60000/1001 -video_track_timescale 30000)
-TITLE="${2:-}"; FOUND=( "$PROJECTS/$DATE "* )   # not M: that is the month
+TITLE="${2:-}"; RUNS="${3:-}"; FOUND=( "$PROJECTS/$DATE "* )   # not M: that is the month
 if [ -d "${FOUND[0]}" ]; then STREAM="${FOUND[0]}"; else STREAM="$PROJECTS/$DATE${TITLE:+ $TITLE}"; fi
 STREAM="$STREAM/work"   # the stream folder holds only approved finals; all working files live in work/
 TOOLS="$ROOT/tools"; RAW="$STREAM/raw"
@@ -86,13 +87,14 @@ step "4b Remux .ts to .mp4 at the true 29.97 fps"
 for TS in "$RAW"/*.ts; do
   [ -e "$TS" ] || continue
   MP4="${TS%.*}.mp4"
+  choose_runs "$TS" "$RUNS" --full
   echo "Remuxing $(basename "$TS")"
-  ffmpeg -hide_banner -loglevel warning -stats -y -i "$TS" -map 0:v -map '0:a?' -c copy \
+  ffmpeg -hide_banner -loglevel warning -stats -y "${INPUT[@]}" -map 0:v -map '0:a?' -c copy \
     ${BSF[@]+"${BSF[@]}"} -bsf:a aac_adtstoasc \
     -movflags +faststart "$MP4.part.mp4" || die "remux failed: $(basename "$TS")"
-  DT=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$TS")
+  DT=$EXPECT
   DM=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$MP4.part.mp4")
-  awk -v a="$DT" -v b="$DM" 'BEGIN{d=a-b; if (d<0) d=-d; exit !(d<0.1)}' || die "remux duration $DM s differs from the .ts $DT s"
+  awk -v a="$DT" -v b="$DM" 'BEGIN{d=a-b; if (d<0) d=-d; exit !(b>0 && d<0.3)}' || die "remux duration $DM s differs from the .ts $DT s"
   TICK=$(ffmpeg -hide_banner -t 1 -i "$MP4.part.mp4" -map 0:v -c copy -bsf:v trace_headers -f null - 2>&1 | grep -m1 num_units_in_tick | awk '{print $NF}')
   [ -z "$RELABEL" ] || [ "$TICK" = "1001" ] || die "remux didn't relabel the frame rate (num_units_in_tick=$TICK)"
   ffmpeg -v error -sseof -30 -i "$MP4.part.mp4" -t 5 -f null - || die "remux tail doesn't decode"
@@ -101,6 +103,11 @@ for TS in "$RAW"/*.ts; do
   echo "OK: $(basename "$MP4") ($DM s); the .ts is in the Trash (original stays on the NAS)"
 done
 ls -lh "$RAW"
+
+step "4c Normalize"
+# Normalize (normalize.py): converts or rewraps the file only if the cutting tools can't use it as it is. What it replaced goes to work/original/.
+while IFS= read -r f; do "$ROOT/tools/normalize.py" "$f" </dev/null || die "normalize failed: $(basename "$f")"; done < <(find "$RAW" -maxdepth 1 -type f ! -name ".*" | sort)
+[ -d "$STREAM/original" ] && { mkdir -p "$HOME/.Trash/pre-normalize"; mv "$STREAM/original/"* "$HOME/.Trash/pre-normalize/" && rmdir "$STREAM/original" && echo "The file from before normalizing is in the Trash (the backup has the recording)"; }
 
 step "5/5 Transcribe"
 AUDIO="$STREAM/audio.wav"
@@ -123,6 +130,8 @@ awk 'BEGIN{RS="";FS="\n"}{split($2,a," --> "); t=substr(a[1],1,8); txt=""; for(i
 wc -l transcript.txt
 # Sound scan (sounds.py, ~25 s): all 521 YAMNet sound types -> sounds.npz, then [laugh] lines in transcript.txt. Optional: skipped if the venv is missing.
 [ -x "$ROOT/tools/.venv/bin/python" ] && { "$ROOT/tools/.venv/bin/python" "$ROOT/tools/sounds.py" scan "$DATE" 2>/dev/null && "$ROOT/tools/.venv/bin/python" "$ROOT/tools/sounds.py" mark "$DATE" 2>/dev/null || echo "WARNING: sound scan failed (sounds.py scan $DATE)"; }
+# Picture scan (visual.py): scene labels, faces and people every ~2 s -> visual.tsv, for finding shots. Local, optional.
+python3 "$ROOT/tools/visual.py" scan "$DATE" || echo "WARNING: picture scan failed (tools/visual.py scan $DATE)"
 ls -lh "$STREAM"
 echo; echo "STATUS: DONE"
 read -p "Press Return to close"

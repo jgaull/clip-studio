@@ -23,6 +23,6 @@ PUNCH    C: the one that breaks the pattern
 ## Rules
 
 - **Follow the recording's own genre too.** A funny one still builds to one punch (`comedy.md`); a tour ends on its best view.
-- **Show the stunt.** The story is what someone **does** as well as says. Before writing lines, list the actions the viewer must see, especially the unusual one; each gets a beat, close up as well as wide, with a second or two of its natural sound.
+- **Show the stunt.** The story is what someone **does** as well as says. Before writing lines, list the actions the viewer must see, especially the unusual one; each gets a beat, close up as well as wide, with a second or two of its natural sound. Search for it by sound (sharp noises where nobody talks: `tools/sounds.py`), not just in the transcript.
 - **Define before you refer**, and end on the punch, not a restated opinion.
 - If it's long, cut a whole phase before trimming every beat.

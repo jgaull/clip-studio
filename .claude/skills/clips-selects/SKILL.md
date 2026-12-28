@@ -39,9 +39,10 @@ viewer won't have (chat, an earlier joke); clips *about* identifiable strangers 
    - Title and slug (`02-short-name`), numbered in source order. The main range with a few seconds of handle, and its length.
    - **What the clip is:** two or three sentences, with its best quote. Genre, turn or spine, hook line.
    - Other takes of the same lines, and possible B-roll times.
-   - Concerns: stale content, needs context, picture quality (look at a frame or two), readable plates, anything on the avoid list.
+   - Concerns: stale content, needs context, picture quality (look at a frame or two: too dark, washed out, soft, or a face filter over the speaker), anything on the avoid list.
    - **Can the footage show it?** If the story is about something other than the person talking (a group, a place, an
-     event), check frames for it now. Don't pitch a story the picture can't carry.
+     event), search for it now: `tools/visual.py find <date> "<query>"` (README, "Picture search"), then look at the sheet. List the
+     shots by time for each key beat. **If a key beat has no usable shot, don't pitch the clip**, or pitch it as needing footage and say what's missing.
    - **Who will it attract?** Safe, edgy or risky. Put it in the list and recommend against risky ones: a clip that
      invites a pile-on often never gets posted.
    - **Does the creator need to weigh in first?** For an explainer, write their point in one sentence and ask if it's right.

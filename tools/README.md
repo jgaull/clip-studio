@@ -28,9 +28,13 @@ one there is. `tools/brand.py list | show | check`.
     NN-slug.txt                the creator's caption, if there is one
     work/                      everything else
       raw/<recording>          the source; raw/.copy-complete marks a verified copy
+      original/                the file from before normalize.py, only until it's backed up
+      muted.txt                stretches of total silence (a platform muted them)
       audio.wav                16 kHz mono analysis audio, gap-filled (see "Audio clock")
       transcript.srt/.json/.txt  whole transcript; .txt is compact "HH:MM:SS text" lines
       sounds.npz, sounds.txt   sound detection (sounds.py)
+      visual.tsv, visual/      picture scan and its search sheets (visual.py)
+      runs.json/.jpg/.txt      encoder runs found in a .ts, their pictures, and where the joins are (runs.py)
       process.log
       pitches.md               the text pitches, with the creator's decisions
       NN-slug/                 one working folder per clip, approved or not: select.mp4, edit.txt, .map.tsv and
@@ -50,10 +54,12 @@ one there is. `tools/brand.py list | show | check`.
 ## Source format
 
 **The cutting tools need 1920x1080 landscape at about 30 fps** (29.97 and uneven steps are fine: they read the real frame times).
-`tools/source-check.py <video>` says whether a file fits, and make-select.sh and timeline.py refuse one that doesn't: at 60 fps they'd play it at half
-speed, and a vertical or 4K source would be cropped wrongly. For another format, either convert a copy first
-(e.g. 4K60 → `ffmpeg -i IN -vf scale=1920:1080:flags=lanczos,fps=30 -c:v libx264 -crf 14 -preset medium -c:a aac -b:a 256k OUT.mp4`, keeping the
-original in the backup folder) or, if a creator always shoots that way, extend the tools: the assumptions are the 30s and the 1920/1080/608/1312 sizes.
+`tools/normalize.py <recording>` makes a file fit, and every ingest script runs it. It counts real frame times instead of trusting the header, then does
+the least that works: **nothing** if the file fits (re-encoding only loses quality), a lossless **rewrap** (.ts, .mkv, .mov, fragmented downloads), or a **convert** (60 fps,
+4K, 720p, HEVC, HDR, uneven frame timing, sparse keyframes) with the Mac's hardware encoder: H.264 at 30 fps, a keyframe every second, no B-frames, sound copied if it's AAC. The result is checked
+(length, picture against sound, tail decodes) before it replaces anything. The original waits in `work/original/`, and the ingest scripts move it to the Trash
+only once the recording is backed up. The backup is always the original. `--check` only reports. 24, 25 and 50 fps sources come out with repeated or uneven frames: say so.
+`tools/source-check.py <video>` is the gate: make-select.sh and timeline.py refuse a file that doesn't fit, because at 60 fps they'd play it at half speed.
 Footage that's already vertical needs no clips-vertical crop, so it needs its own export path. That isn't built yet.
 
 - **Never trust a header's frame rate.** A recording labelled 30 fps can really run at 29.97, so never convert a time to a frame
@@ -71,9 +77,11 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `brand.py list/show/check` | Which brands exist, the settings in use, and what's missing from a brand's setup. |
 | `setup.command [--check]` | Installs what the tools need (or just reports what's missing). |
 | `source-check.py <video>` | Whether the cutting tools can use a recording. |
+| `normalize.py <recording> [--check]` | Makes a recording fit the cutting tools, by the least change that works. Run by every ingest script. See "Source format". |
+| `runs.py scan/sheet/pick/list` | Finds the separate encoder runs in a recorder's `.ts` and joins the ones that belong together, losslessly. Used by the `.ts` ingest scripts through `runs.sh`. See clips-media 2a. |
 | `ingest-download.command <date> "<title>" <file>` | Ingests a file on this computer: moves it to `raw/`, backs it up, makes audio.wav and the transcript. |
-| `ingest-sd.command <date> "<title>"` | Ingests a stream recorder's `.ts` from its SD card (`sd_recording` in machine.json): seam scan, remux from the card, backup, audio.wav, transcript. |
-| `ingest-nas.command <date>` | Ingests a `.ts` from the backup folder in one read: seam scan and remux straight to `raw/*.mp4`, so it needs only one recording's space. Don't change networks during it. |
+| `ingest-sd.command <date> "<title>"` | Ingests a stream recorder's `.ts` from its SD card (`sd_recording` in machine.json): finds and joins encoder runs, remux from the card, backup, audio.wav, transcript. |
+| `ingest-nas.command <date>` | Ingests a `.ts` from the backup folder in one read: encoder runs and remux straight to `raw/*.mp4`, so it needs only one recording's space. Don't change networks during it. |
 | `process-stream.command <date>` | Older route from the backup folder: copies the file here first, then remuxes and transcribes. |
 | `timeline.py from-ranges/crop/swap/render/show` | The clip's edit as an OpenTimelineIO timeline (`work/NN-slug/timeline.otio`), with real tracks: V1 picture, A1 dialogue, A2+ patches and room tone. Converts a make-select.sh ranges string, sets crop pans, swaps a word on A1, renders `<kind>.mp4` + map exactly as make-select.sh does. See "Timelines (.otio)". |
 | `make-select.sh <date> <NN-slug> <ranges> <crop> "<why>" [kind]` | The export engine. Writes `work/NN-slug/<kind>.mp4` (`select`, `final`, or an intermediate like `tight-16x9`) and appends to `edit.txt`. |
@@ -87,8 +95,9 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `normalize-audio.py <clip.mp4> [target_db] [--dry-run]` | Peak-normalizes to 0 dB like Premiere, reports where the peak is, encodes the audio once, copies the video. See clips-audio. |
 | `subtitles.py draft/burn` | Drafts captions from a clip's audio, then burns them in the brand's style (uses fonts in `brands/<brand>/fonts/`, stops if the font is missing; needs libass, which the default ffmpeg has). See clips-subtitles. |
 | `contact-sheet.sh <video> <out.jpg> <cols> <vf> <w> <h> <t...>` | Tiles frames with a red thirds grid. For framing checks, B-roll hunting and picture quality. |
-| `plateblur.py <in> <out> "<track>" "<boxes>" src <map.tsv>` | Blurs a licence plate (or a child's face, a sign) with a hand-tracked box blur. Track and boxes are in **source (stream) time** and 16:9 source pixels; the render's `<kind>.map.tsv` (written by make-select.sh) places them on whatever frames show that picture, through the crop. A separate pass after make-select.sh: video re-encoded once, audio copied. Record the exact command in edit.txt; after a re-cut, re-run it unchanged with the new render's map. (Legacy `wide`/`vert` modes take render time: only for commands logged before 2026-12-16.) |
+| `plateblur.py <in> <out> "<track>" "<boxes>" src <map.tsv>` | For children's faces, and anything the creator specifically asks to blur; never licence plates or adults by default. Blurs with a hand-tracked box blur. Track and boxes are in **source (stream) time** and 16:9 source pixels; the render's `<kind>.map.tsv` (written by make-select.sh) places them on whatever frames show that picture, through the crop. A separate pass after make-select.sh: video re-encoded once, audio copied. Record the exact command in edit.txt; after a re-cut, re-run it unchanged with the new render's map. (Legacy `wide`/`vert` modes take render time: only for commands logged before 2026-12-16.) |
 | `sounds.py scan/top/at/find/mark <date> ...` | Non-speech sound detection (YAMNet, 521 AudioSet types) over audio.wav. Run with `tools/.venv/bin/python`. See "Sound detection". |
+| `visual.py scan/labels/find/at <date> ...` | Search the recording by what's in the picture: scene labels, faces, people. Local, no AI tokens. See "Picture search". |
 
 ### make-select.sh: ranges and crop syntax
 
@@ -140,7 +149,7 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
    outside are silenced, not cut, so sync and length don't change. Was 20 ms fades at the frame edge, which
    softened word edges: the final "s" of "cents" kept 28–67% more of its sound with zero crossings.
 8. **`calc()`** fixes bc dropping the leading zero (".90"), which ffmpeg rejects.
-9. **No blurs.** A plate or face blur is a separate pass (`plateblur.py`) on the finished render. Any re-render
+9. **No blurs.** A blur (children's faces only, unless the creator asks) is a separate pass (`plateblur.py`) on the finished render. Any re-render
    with make-select.sh drops it: re-run the blur command from edit.txt on the new render and re-check it. Blur is a polish step, done on the vertical final straight after the fine cut (the creator approves the finished video).
    Blur commands are in **source time**: anything tied to the picture is,
    so a re-cut needs no new numbers: the new render's map moves them. Render-time tracks went stale at every re-cut, one frame at a time.
@@ -248,6 +257,15 @@ audio method). The offset should be within about 10 ms everywhere.
   padded 2–5 s slice of just that join: a real double shows up there too. 
 - Start-of-word test: extract from the candidate cut with `-af adelay=500,apad=pad_dur=0.5` and check that
   whisper still hears the first word.
+
+## Picture search (visual.py)
+
+- `scan` looks at a keyframe about every 2 s with macOS's built-in Vision (visual-scan.swift, compiled on first use into `tools/.build/`; needs
+  Apple's command line tools) and writes `visual.tsv`. The ingest scripts run it last. Times are the recording's own.
+- `tools/visual.py find <date> "transit -closeup"` counts the matching moments and tiles the best 12 into **one sheet**: look at that instead of
+  sampling frames by eye. `-closeup` drops the speaker on a selfie camera; `-person` leaves only places. `child` flags children for the blur check, but misses some.
+- The labels are a fixed list (`labels <date>` shows the ones present). It can't recognise a particular person, an expression or a named landmark.
+- Hits are candidates. Labels can be wrong (tracks count as transit), and faces in profile or bent down get missed. A shot shorter than 2 s can fall between frames.
 
 ## Sound detection (sounds.py)
 
