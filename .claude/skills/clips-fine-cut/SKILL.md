@@ -16,6 +16,7 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 
 ## Hone the story
 - Start from the approved rough cut. Don't add beats that weren't approved; do cut anything extraneous.
+- **The finished cut gets clips-writer's tighten pass** before the creator sees it, on every clip. Finish the picture first, then cut what the writer returns.
 - **Remove "uh", "um", false starts and doubled words**, split at measured silences. If removing one leaves an audible or
   visible jump, try a neighbouring silence, cover it with B-roll, or leave it and say so.
 - Trim a stumbled sentence to its clean start joined to its clean end.

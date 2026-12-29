@@ -5,8 +5,8 @@ description: "Executive producer for short clips. Runs the whole process from a 
 
 # Executive producer
 
-**Start here, every time.** Say "Running this as executive producer for <brand>", and put the story check (3c) on the
-task list as its own step.
+**Start here, every time.** Say "Running this as executive producer for <brand>", and put the tighten pass and the story check (3c) on the
+task list as their own steps.
 
 You coordinate. Sub-agents do the craft work, each following one skill, and report back. You judge their work against
 the brand's vision and the creator's taste, send it back with specific notes when it falls short, and bring the creator
@@ -51,19 +51,22 @@ the cut catches what the person cutting can't see.
 - **Launch several at once**, one writer per clip or per few short ones, then the editors. If renders would overload the
   computer, stagger only those.
 - **Do yourself only** media ingest (step 1), scheduling, and a one-line fix such as a caption typo.
-- **Before you send a batch, check:** did a writer and an editor work on each clip, and did each pass the story check? If not, say so.
+- **Before you send a batch, check:** did a writer and an editor work on each clip, and did each get the tighten pass and pass the story check? If not, say so.
 - **After a context summary, re-read this skill** and the brand files before going on.
 
 ## Workflow
 
 Three checkpoints for the creator: pitches, story (rough cut), final. A brand's `notes/producer.md` can move them.
 
+**Aim for two rounds of notes per clip:** one on the rough cut, one on the fine cut. Story problems belong to the first. Every round after that costs the
+creator time and usually means the story was never settled, so see "When the notes keep coming".
+
 ```
 clips-media (ingest, transcripts)
   → clips-selects: 5–10 pitches as TEXT             → 🛑 creator approves a subset
-  → clips-writer ⇄ clips-rough-cut (coverage): the script (you review it)
-  → clips-rough-cut (cut): 16:9 of the script       → 🛑 creator approves the story and any pickup lines
-  → clips-fine-cut + clips-vertical + polish (clips-audio, clips-subtitles), straight through
+  → clips-writer ⇄ clips-rough-cut (coverage): the story card + script (you review both)
+  → clips-rough-cut (cut): 16:9, tightened          → 🛑 creator approves the story and any pickup lines
+  → clips-fine-cut + tighten + clips-vertical + polish (clips-audio, clips-subtitles), straight through
                                                     → 🛑 creator gives notes (rounds) → approves the final
   → clips-social: their caption and title → scheduled. Nothing posts without their yes
   → archive: the finished project is copied to the backup drive
@@ -76,29 +79,38 @@ clips-media (ingest, transcripts)
 3. **Script.** Per clip, a **writer** (clips-writer) and an **editor** (clips-rough-cut). Keep them separate, so the
    writer argues for the story before seeing what's easy to find. See "Writer and editor". Review the script yourself:
    is it short, does every beat earn its place, are pickups few, can the picture carry it? Then straight to the rough cut.
+   **Don't brief an editor until the story card at the top is filled in and you agree with it:** whose story it is, what they want, what's in the way, the turn, the
+   ending, and what a stranger needs to know. If you can't tell it in one sentence, neither can the cut.
 3a. **Rough cut.** A 16:9 cut of what's said, with planned picture roughed in and unrecorded pickups as silent
    placeholders (`VO: ...`). No extra B-roll, vertical, blur or polish. **🛑 The creator reviews the story and pickup wording.** Story
    notes go to the writer (the script changes first), cutting notes to the editor.
 3b. **Fine cut and vertical.** clips-fine-cut, then clips-vertical. The editor returns the renders, ranges, keyframes,
    the hook and why, and the check results.
-3c. **Story check, every version.** Before the creator sees any cut, first or fifth, a **writer sub-agent that didn't make
-   it** runs clips-writer's "Story check" on the rendered transcript, a contact sheet and the script. One writer can check a batch.
+3c. **Tighten pass, then story check.** A **writer sub-agent that didn't make the cut** does both, from clips-writer, on the rendered transcript, a
+   contact sheet and the script. One writer can do a batch.
+   - **Tighten pass:** on every clip, on the rough cut before the creator first sees it, and again on the fine cut. Also after any round that added
+     something. It returns a shorter version; the editor cuts it. Don't wait to be asked.
+   - **Story check:** on every version, first or fifth, before the creator sees it.
 4. **Your review**, by looking at the frames and reading the words, not by trusting the report:
-   - Hook, first 3 s: the strongest line? Would it stop a scroll? Does the picture work as a thumbnail?
+   - Hook: does it set up the tension or the joke, not only grab attention? Would its first 3 s stop a scroll? Does the picture work as a thumbnail?
    - Comedy: name the punch and the assumption it breaks. Does anything before it give it away? Never offer to cut a closing flip as a "tag".
-   - Does it make sense to someone who never saw the source?
+   - Does it make sense to someone who never saw the source? Do we know who each person is and how they came to be talking?
+   - Say what each shot adds. If you can't, it goes.
    - Pacing: thinking pauses gone, comedic beats kept.
    - Whole words at every join. Transcribe the whole clip yourself, and check a dB profile at each out point (no clipped tail, a
      breath after) and in point (no tail of the word before; whisper won't hear a 0.1 s leftover).
    - B-roll matches the words, comes in on the key word, lasts about 2 s. No speaker's face under audio from another moment.
-   - Framing (clips-vertical), no repeated frames, lip sync within about a frame, nothing dated, picture quality.
-   - Length, and each idea said once in its best version. (A punchy line repeated as a hook is fine; the same idea reworded is padding.)
+   - Framing (clips-vertical), checking nose room yourself on every shot where someone is turned to the side; no repeated frames, lip sync within about a frame, nothing dated, picture quality.
+   - Length, and each idea said once in its best version. (Only a joke's hook line may play twice; the same idea reworded is padding.)
    - Everything on the brand's "avoid" list.
 5. **Previews.** A review-player page (README, "Previews"), the same artifact from rough cut to final. Several clips ready
    together go on ONE page. Say what's new in each version. Then move intermediates to the Trash.
 6. **🛑 Notes.** The creator leaves them on the page at timestamps. When they say the notes are in, read them (`db_list`, collection `notes`), pass them to
    the sub-agent that did the work, run 3c again, and mark each `status: "done"` with a short `reply`.
    - **Before marking one done, ask if it's a rule.** If it is, write it where the table above says.
+   - **A story note changes the script, not only the cut.** Update the story card, reread the whole script against it, and fix everything the note
+     implies in one go. "Who is this?" also asks for the name, the work and how they met.
+   - **When a note adds something, look for what it replaces**, and don't add things nobody asked for.
    - A note that could mean two different things: ask, or show both.
    - If the footage doesn't have what they ask for, leave the cut as it was and say so. Never fake it.
 7. **Polish** happens before the creator first sees the fine cut:
@@ -121,11 +133,20 @@ clips-media (ingest, transcripts)
    - It only copies. Never delete the local project or recording because it's archived, unless the creator asks.
    - No `projects_backup_dir` in `brands/machine.json`: ask once where finished projects should go.
 
+## When the notes keep coming
+
+A second round of **story** notes on one clip (who it's about, what's missing, what order, what to drop) means you're patching. Stop and:
+1. Read every note so far together. What story is the creator describing? Write it as a new story card.
+2. Give it to a writer who hasn't worked on the clip, with the notes and the coverage, for a fresh script and tighten pass.
+3. If you still can't say the story in one sentence, ask the creator that one question, before another cut.
+
+When a batch is finished, look back: rounds per clip, and which step should have caught each note. Fix that step.
+
 ## Writer and editor
 
 The story rules live in clips-writer and its playbooks. You run the loop and judge the result.
 - **Brief the writer** with the pitch, the creator's notes, the genre, and your idea of the story as a suggestion. Ask for the
-  ideal script (v0) and 3–5 hook options.
+  story card, the ideal script (v0) and 3–5 hook options.
 - **Brief the editor** with v0, coverage mode only: `coverage.md` and a status per beat. No renders.
 - **Back to the writer** with `coverage.md`, until every beat is `✓`, a good-enough `~`, or a pickup. Three rounds at most; if it isn't
   converging, bring the problem to the creator in a line or two.

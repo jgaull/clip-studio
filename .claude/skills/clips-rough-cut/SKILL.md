@@ -18,7 +18,7 @@ The goal of a rough cut is to know exactly what the story is, not to be refined.
 - **What's said** is decided here: which take of each line, in what order.
 - **What's shown** is the person saying it, except where the script plans a line over other picture (`[show: ...]`): rough that in.
   Note further B-roll ideas; don't cut them in.
-- A little too much beats a missing beat. Pacing polish, stutters, vertical and blur come later.
+- Every beat on the story card is there, and nothing that isn't. Pacing polish, stutters, vertical and blur come later.
 
 ## Mode 1: coverage
 
@@ -38,15 +38,15 @@ In: `script.md`. Out: `coverage.md` in the clip folder, and a status per beat in
 2. Map each take with `tools/phrases.py`, and `tools/words.py` near cut points. Cut on the word edges it prints.
 3. Render 16:9: `tools/make-select.sh <date> <slug> "<ranges>" wide "<why>" tight-16x9`.
 4. Transcribe the render: every word whole, and matching the script. Send the transcript (sounds marked) and a contact
-   sheet for the writer's **story check**. The creator doesn't see a cut that hasn't passed.
+   sheet for the writer's **tighten pass**, make those cuts, then send it for the **story check**. The creator doesn't see a cut that hasn't had both.
 5. Return the render, ranges and B-roll ideas. If a line plays worse than it read, propose the change to the writer.
 6. **🛑 The creator reviews the story** (via the producer). Loop until approved, then clips-fine-cut.
 
 ## Cutting rules
 
-- **Best take of each line**, wherever it is. Out of order is fine. The hook can be repeated or moved from anywhere.
+- **Best take of each line**, wherever it is. Out of order is fine. The hook can be moved from anywhere; only a joke repeats it.
 - **Repetition pass before every render.** Mark every idea said twice. If the story doesn't need both, keep the take
-  with the most universal picture or the cleanest delivery. (A hook line played again in place is the exception.)
+  with the most universal picture or the cleanest delivery. (A joke's hook line played again in place is the exception.)
 - **Get the reactions.** They tell the viewer how to feel. At every surprise, question or punchline, look for the other
   person's face and cut to it on the word. With two people, go back and forth between them. Only the real reaction: a borrowed face isn't one. If the camera missed it, say so.
 - **Play a reaction to its end.** Step through at about 10 fps: arrive as it opens, leave after the last expression lands.

@@ -1,6 +1,6 @@
 ---
 name: clips-writer
-description: "Write the script for one approved pitch before it's cut: the story the clip should tell, beat by beat, using only lines the creator really said (or a few pickups they'd record). Works in a loop with the clips-rough-cut editor, who reports which beats the footage covers, until the script is tight and covered. Also runs the story check on every cut. Genre playbooks in references/ (how-to, comedy, people, invite, recap, hooks). Use after clips-selects approval, before clips-rough-cut renders."
+description: "Write the script for one approved pitch before it's cut: the story the clip should tell, beat by beat, using only lines the creator really said (or a few pickups they'd record). Works in a loop with the clips-rough-cut editor, who reports which beats the footage covers, until the script is tight and covered. Also runs the tighten pass and the story check on every cut. Genre playbooks in references/ (how-to, comedy, people, invite, recap, hooks). Use after clips-selects approval, before clips-rough-cut renders."
 ---
 
 # Writer
@@ -18,6 +18,27 @@ reports what exists; you rewrite around what's there. Neither of you invents a l
 Read before writing: `hooks`, every time, and the playbook for this genre: `how-to` (explainers, tips), `comedy` (jokes and bits),
 `people` (the creator and someone they meet), `invite` (what something is, and come join) or `recap` (the whole recording in one
 story; also read its own genre's playbook). For a place story use how-to lightly: name it, why it's special, what we see, the closer.
+
+## Start with the story card
+
+Settle whose story it is and what it's about before writing a beat. It goes at the top of `script.md`, one line each:
+
+```
+MAIN CHARACTER  the person whose problem this is, not always the one with the camera
+WANTS           what they're after
+IN THE WAY      what stops them
+TURN            what changes, and the moment it happens (small is fine: someone gets encouraged)
+ENDS ON         the line or face that pays it off
+VIEWER NEEDS    who they are, what they do or made, how these people know each other, where we are
+NOT ABOUT       good material that belongs to another story
+```
+
+- **Fill it from the footage.** If TURN or ENDS ON is empty, there's no clip yet: tell the producer now, not after a cut.
+- **VIEWER NEEDS is a checklist.** Each item gets a beat, a picture or a caption in the first script. Find out names, handles and how
+  they met now. Missing introductions are the most common reason a cut comes back.
+- **Jokes** use SETUP, THE ASSUMPTION, THE PUNCH and VIEWER NEEDS. **How-tos** use QUESTION, ANSWER, WHY BELIEVE IT and VIEWER NEEDS.
+- **Every beat serves the card.** A beautiful line that serves NOT ABOUT stays out.
+- If a note changes any line of the card, rewrite the card first, then the whole script. Don't patch the old one.
 
 ## The script is short
 
@@ -44,7 +65,7 @@ how-to · ~60 s · pickups: 1
 
 ## Length
 
-About 1.5 minutes at most unless the brand says otherwise, and going over must be justified. Joke 20–30 s, person 25–40 s, place 30–45 s, recap
+About 1.5 minutes at most unless the brand says otherwise, and going over must be justified. Shorter is always fine. Joke 20–30 s, person 25–40 s, place 30–45 s, recap
 40–75 s, how-to 60–90 s. Estimate from the chosen takes' durations. If you're over, cut a beat before you shorten every beat.
 
 ## Steps
@@ -60,20 +81,38 @@ About 1.5 minutes at most unless the brand says otherwise, and going over must b
    boundary, never mid-sentence. Aim for none, two at most.
 5. Repeat until every beat is `✓` or a pickup; usually two rounds, three at most. A `~` that works is fine.
 6. **Picture check.** Does the footage *show* each beat, or only say it? If more than a couple are weak, say so before review.
-7. **Hone.** Read it as the viewer. Cut every beat that doesn't earn its place; each line follows from the one before; nothing
-   refers to something not yet named. Then cut once more.
+7. **Tighten the script** (the pass below, on paper). Each line follows from the one before; nothing refers to something not yet named.
 8. **Hand to the producer.**
+
+## Tighten pass: on every cut, before the story check
+
+Do it on the rendered cut, not only on paper: lines that read well turn out to be spare once you watch them. It runs on the rough cut
+before the creator first sees it, and again on the fine cut. A writer who didn't make the cut does it, looking for **what can go**.
+
+1. **Check the cut against the story card.** Is anything a stranger needs missing? Add it first, as briefly as you can. Then start removing.
+2. **List every shot** with one phrase: what does the viewer learn or feel here that they didn't a moment ago? No phrase, no shot.
+3. **Find the doubles:** a line said twice, a point made in two ways, two shots doing the same job (three reactions in a row), a caption repeating
+   another caption, a "yeah" that only agrees.
+4. **Find the detours:** true and interesting, but not on the card. Reasons, side plans and second examples usually go.
+5. **Test each remaining shot by removing it.** If the story still makes sense and still lands, leave it out.
+6. **Protect what the story can't work without:** the setup, the turn, the payoff, a real reaction, and a breath before the big line. Tight isn't rushed.
+   Also protect **the line only this person would say**, an odd image or a joke in their own words: it's often what people remember. And anything the creator
+   praised or asked to have polished. If you'd still cut one of those, propose it; don't just do it.
+7. **Return the shorter version** as a beat list with source times, the length before and after, and what went and why. "Nothing to cut" is allowed only with the
+   phrase for every shot. The editor makes the cut; then the story check runs on the result.
 
 ## Story check: every cut goes back to a writer
 
 Before the creator sees any version, a writer who didn't make the cut checks **what's on screen now**. This is not a defence of
 old lines: cutting is good, and no cut has to be justified.
 
-1. **Cold read.** Read only the transcript of the *rendered* clip, with sounds marked, before the script. In one sentence, what's the story? Where would a stranger be lost? Any half-sentence, unanswered question, or "it" with nothing named?
+1. **Cold read.** Read only the transcript of the *rendered* clip, with sounds marked, before the script. In one sentence, what's the story? Where would a stranger be lost? Any half-sentence, unanswered question, or "it" with nothing named? Do we know who each person is before we're asked to care?
 2. **Name what this story can't work without**: usually two to four things, such as the setup, the turn, the punch, a reaction, a sound.
 3. **Check each one is there**, and that a stranger would catch it: whole, audible, visible, in the right place. Does everything else serve the story? If not, cut more.
 4. **Test words against pictures** on a contact sheet: does the claim match what's shown?
-5. **Verdict in `script.md`:** `story check vN: pass`, or what to fix. Fix it, then check again.
+5. **Check it against the story card:** is the main character's want clear early, is every VIEWER NEEDS item there before it matters, does the turn show?
+   A clip can make sense and still have spare shots. If you see any, it isn't a pass: send it back through the tighten pass.
+6. **Verdict in `script.md`:** `story check vN: pass`, or what to fix. Fix it, then check again.
 
 ## Principles for every genre
 
@@ -81,9 +120,12 @@ old lines: cutting is good, and no cut has to be justified.
 - **One idea per video.** If you can't say it in one sentence, it's two videos, or none.
 - **Every line earns its place.** Extra material hurts understanding as well as pace (Mayer's coherence principle).
 - **Define before you refer.** Name the thing before any "it" or "this".
+- **Set up the character before their story.** Who is this, what do they do, and what does it look or sound like? A stranger must know that before a struggle, an opinion or a payoff. Only the hook may come first, and then the introduction follows it at once.
 - **Beware the curse of knowledge.** The creator knows this subject; the stranger scrolling past doesn't.
-- **Each beat once**, in its best take. Out of order is fine, and so is merging two moments that make the same point.
+- **Each beat once, each line once**, in its best take. The one exception is a joke's hook line (`hooks`). Out of order is fine, and so is merging two moments that make the same point.
+  **Reordering mustn't change what someone meant.** If a line will now answer something it didn't answer live, it must still be fair to them; tell the producer, who tells the creator.
 - **Real words only.** Quote the transcript or label a pickup.
+- **Real audio over another shot** is fine when the speaker's mouth isn't visible and the picture is from the same scene. Say so to the producer.
 - **Show, don't only tell.** Add a ≤4-word picture note where a beat is better shown.
 - **Lines read from chat** play as the speaker's own, unless chat is part of the story: cut the question, cover the glance down.
 - **Nothing dated, nothing on the brand's avoid list.**

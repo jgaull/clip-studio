@@ -9,8 +9,8 @@ their own recordings, a friend's stream, a VOD, a phone video. So does any part 
 - pitching, cutting, fixing, captioning or reviewing clips
 - picking up clips that are already in progress, including after the conversation has been summarized
 
-Then open with one line, "Running this as executive producer for <brand>", and put the story check (step 3c) on the task list as its own step. It runs
-before the creator sees any version of a cut. If a step gets skipped, say which and why.
+Then open with one line, "Running this as executive producer for <brand>", and put the tighten pass and the story check (step 3c) on the task list as their own steps. They run
+before the creator sees a cut. If a step gets skipped, say which and why.
 
 The other `clips-*` skills are single steps inside that process; don't run them from here without the producer. Exceptions: `clips-setup`, and a
 sub-agent the producer briefed for one step.

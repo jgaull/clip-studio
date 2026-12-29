@@ -133,6 +133,21 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
   };
   const setFoot = s => { document.getElementById('fst').textContent = s; };
 
+  // ---- dictation: one set of listeners for the whole page. Adding them on each click made every new note repeat one more time.
+  let talk = null, dropping = false; // talk: the note being dictated; dropping: ignore the end of a note already closed
+  const join = (base, text) => /\s$/.test(base) || !base ? base + text.trimStart() : base + text;
+  const wireDict = () => {
+    dict.onPartial(({ text }) => { if (talk && !dropping) talk.ta.value = join(talk.base, text); });
+    dict.onFinal(({ text }) => { if (talk && !dropping) { talk.base = join(talk.base, text); talk.ta.value = talk.base; } });
+    dict.onState(({ state }) => {
+      if (state === 'idle') { if (dropping) dropping = false; else talk = null; }
+      secs.forEach(s => {
+        const on = state === 'listening' && !!talk && talk.mic === s._mic;
+        s._mic.classList.toggle('on', on); s._mic.textContent = on ? '■ Stop' : '🎙 Dictate';
+      });
+    });
+  };
+
   // ---- per-video wiring
   const secs = [...document.querySelectorAll('section[data-id]')];
   secs.forEach(sec => {
@@ -170,16 +185,13 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
     });
 
     // dictation (desktop app / Chrome); phones use the keyboard's mic
-    let live = '', base = '';
-    const stopMic = () => { if (dict && mic.classList.contains('on')) dict.stop().catch(() => {}); };
+    // closing the note drops the mic at once; the Stop button lets the last words arrive first
+    const stopMic = () => { if (talk && talk.ta === ta) { talk = null; dropping = true; dict.stop().catch(() => {}); } };
     mic.addEventListener('click', () => {
       if (!dict) return;
-      if (mic.classList.contains('on')) { stopMic(); return; }
-      base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
-      dict.onPartial(({ text }) => { if (mic.classList.contains('on')) ta.value = base + text; });
-      dict.onFinal(({ text }) => { if (mic.classList.contains('on')) { base = base + text + ' '; ta.value = base; } });
-      dict.onState(({ state }) => { const on = state === 'listening'; mic.classList.toggle('on', on); mic.textContent = on ? '■ Stop' : '🎙 Dictate'; });
-      dict.start().catch(err => { mic.textContent = '🎙 Dictate'; if (String(err && (err.code || err.message || err)).includes('not_granted')) mic.hidden = true; });
+      if (talk) { if (talk.ta === ta) dict.stop().catch(() => {}); return; }
+      const mine = talk = { mic, ta, base: ta.value.trim() ? ta.value.trimEnd() + ' ' : '' };
+      dict.start().catch(err => { if (talk === mine) talk = null; if (err && err.code === 'not_granted') mic.hidden = true; });
     });
     sec._mic = mic;
   });
@@ -221,7 +233,7 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
 
   (async () => {
     if (!window.claude || !claude.use) { local = true; setFoot('Notes save in this browser only here. Use Copy all notes to send them.'); return; }
-    claude.use('dictation').then(d => { dict = d; if (d) secs.forEach(s => { s._mic.hidden = false; }); }).catch(() => {});
+    claude.use('dictation').then(d => { dict = d; if (d) wireDict(); if (d) secs.forEach(s => { s._mic.hidden = false; }); }).catch(() => {});
     const timer = setTimeout(() => { if (!db) setFoot('Still connecting to Claude… your notes are kept in this browser meanwhile.'); }, 10000);
     try {
       db = await claude.use('db');

@@ -16,7 +16,15 @@ window (x = left edge, 0–1312, 656 = centre), always full height. See the READ
 
 ## Rules
 - **Headroom:** use the full 1080 height. Cropping in is a digital zoom: only if framing is truly off. If the footage has no headroom, a crop can't add it: say so.
-- **Nose room:** leave space on the side the person faces or moves toward.
+- **Nose room** (also lead room, looking space): the person goes on the side they're facing *away* from, with open space in front of the face. Facing
+  right, they sit left of centre; facing left, right of centre. The same goes for the direction someone or something moves.
+  - **Test:** draw a vertical line at the tip of the nose. There must be more frame in front of that line than behind it. A nose on the centre line fails.
+  - **Where:** a third of the way across is the classic spot. In a tight 9:16 close-up, about 40-45% from the side behind them often fits the face better.
+  - A big head won't fit with its nose room: cut off the back of the head or the helmet, never the space in front. Keep the eyes, nose, mouth and cheek whole.
+  - Measure at the start, middle and end of the shot, because heads turn and lean. Someone who turns from the camera to the side partway needs a pan or a crop that passes for both.
+  - Keep a sliver of another person's face out of that space: show them properly or not at all.
+  - Putting them close to the edge they face ("short-siding") makes them look trapped or uneasy. Only on purpose, for that feeling.
+  - Examples from films, frame by frame: https://neiloseman.com/lead-room-nose-room-or-looking-space/
 - **Facing the camera means centred**, even with something interesting on one side.
 - **No person in shot:** there's still a subject. Centre it or put it on a third line, with the horizon near the vertical middle. Follow a passing car or bike.
 - **Scenic pans are balanced around the centre**: about a third to two thirds across (x ≈ 437 → 875), or hold at 656. Don't start at the far edge and stop at the centre. On any shot
@@ -37,6 +45,6 @@ window (x = left edge, 0–1312, 656 = centre), always full height. See the READ
 2. `tools/timeline.py crop <project>/work/<slug>/timeline.otio "<x0>x1;…>"` (one entry per V1 clip), then
    `tools/timeline.py render <…>/timeline.otio final --why "..."`. It writes `final.mp4` and `final.map.tsv`. Log both in edit.txt.
 3. Contact sheet of the vertical with the thirds grid, several frames per shot
-   (`tools/contact-sheet.sh final.mp4 out.jpg 8 null 162 288 <times…>`). Eyes near the top third, nose room, nothing important cut off, horizon. Re-render until right.
+   (`tools/contact-sheet.sh final.mp4 out.jpg 8 null 162 288 <times…>`). Eyes near the top third, nothing important cut off, horizon. Then go shot by shot for nose room alone: draw a line down the centre of the frame (`drawbox`), and check the nose is on the correct side of it. Re-render until right.
 4. `tools/frame-check.py`, transcribe the words, and confirm the length matches the 16:9 render.
 5. `tight-16x9.mp4` goes to the Trash only after previews are made.
