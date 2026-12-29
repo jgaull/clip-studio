@@ -16,6 +16,7 @@ window (x = left edge, 0–1312, 656 = centre), always full height. See the READ
 
 ## Rules
 - **Headroom:** use the full 1080 height. Cropping in is a digital zoom: only if framing is truly off. If the footage has no headroom, a crop can't add it: say so.
+- **A stream's own chat ticker, logo or overlay stays in.** Don't zoom or crop to lose it. Read what the ticker says during the clip, and tell the producer about anything awkward.
 - **Nose room** (also lead room, looking space): the person goes on the side they're facing *away* from, with open space in front of the face. Facing
   right, they sit left of centre; facing left, right of centre. The same goes for the direction someone or something moves.
   - **Test:** draw a vertical line at the tip of the nose. There must be more frame in front of that line than behind it. A nose on the centre line fails.

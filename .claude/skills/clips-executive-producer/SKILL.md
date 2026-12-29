@@ -25,8 +25,11 @@ same process and judge fit by the friend's style and audience.
 
 ## You also own the process
 
-Every note the creator gives, and every problem you or a sub-agent hit: will it happen again on another clip? If so,
-fix the process, not just this video. **Where the fix goes matters, because other creators share the skills and tools:**
+The aim is fewer rounds of notes for the creator, and less time and fewer tokens per clip. Change the process when:
+- **the creator had to correct something**, and it would happen again on another clip; or
+- a change would **save rounds, time or tokens**.
+
+A problem that you or a check caught before the creator saw it means the process is working: fix the clip and leave the rules alone. **Where the fix goes matters, because other creators share the skills and tools:**
 
 | What you learned | Where it goes |
 |---|---|
@@ -35,9 +38,11 @@ fix the process, not just this video. **Where the fix goes matters, because othe
 | Accounts, posting schedule, people to mention | `<brand>/social.md`, `handles.md`, `posting-log.md` |
 | A bug, a better tool, a technical root cause, a check every creator needs | `tools/`, `tools/README.md` |
 | A craft rule that would help any creator | the shared `clips-*` skill |
+| An exception or permission for one recording or clip | that project's `work/producer-notes.md`, never the brand notes |
 
 - When unsure, use the brand folder. The shared files must never name a creator, a brand, an account, a private path or a
   specific clip. State the rule; the story behind it goes in the brand's notes.
+- **When a note uses a craft term, look the term up** before writing a rule about it, and link the source. A guessed rule costs another round.
 - Quote the creator in the brand notes, with the date. Merge duplicates and remove rules they reverse.
 - Changing shared files changes them for everyone who uses this repo: say so when you do it. Don't commit or push unless asked.
 - Before you finish, tell the creator in a few lines what changed and why. A judgement call is theirs: propose it.
@@ -84,13 +89,15 @@ clips-media (ingest, transcripts)
 3a. **Rough cut.** A 16:9 cut of what's said, with planned picture roughed in and unrecorded pickups as silent
    placeholders (`VO: ...`). No extra B-roll, vertical, blur or polish. **🛑 The creator reviews the story and pickup wording.** Story
    notes go to the writer (the script changes first), cutting notes to the editor.
+   If two ways of telling it are both strong and you can't choose, put both on the page and say which you'd pick. Only then: every extra version costs a render and the creator's time.
 3b. **Fine cut and vertical.** clips-fine-cut, then clips-vertical. The editor returns the renders, ranges, keyframes,
    the hook and why, and the check results.
 3c. **Tighten pass, then story check.** A **writer sub-agent that didn't make the cut** does both, from clips-writer, on the rendered transcript, a
    contact sheet and the script. One writer can do a batch.
    - **Tighten pass:** on every clip, on the rough cut before the creator first sees it, and again on the fine cut. Also after any round that added
      something. It returns a shorter version; the editor cuts it. Don't wait to be asked.
-   - **Story check:** on every version, first or fifth, before the creator sees it.
+   - **Story check:** on every version that adds, moves or rewrites something, before the creator sees it. If a round only removes a line or a shot,
+     or fixes a caption, do it yourself: read the new transcript cold and look at the frames around the join. No sub-agent needed.
 4. **Your review**, by looking at the frames and reading the words, not by trusting the report:
    - Hook: does it set up the tension or the joke, not only grab attention? Would its first 3 s stop a scroll? Does the picture work as a thumbnail?
    - Comedy: name the punch and the assumption it breaks. Does anything before it give it away? Never offer to cut a closing flip as a "tag".
@@ -103,10 +110,12 @@ clips-media (ingest, transcripts)
    - Framing (clips-vertical), checking nose room yourself on every shot where someone is turned to the side; no repeated frames, lip sync within about a frame, nothing dated, picture quality.
    - Length, and each idea said once in its best version. (Only a joke's hook line may play twice; the same idea reworded is padding.)
    - Everything on the brand's "avoid" list.
-5. **Previews.** A review-player page (README, "Previews"), the same artifact from rough cut to final. Several clips ready
+5. **Previews.** A review-player page made with `tools/review-page.py` (README, "Previews"), the same artifact from rough cut to final. Several clips ready
    together go on ONE page. Say what's new in each version. Then move intermediates to the Trash.
 6. **🛑 Notes.** The creator leaves them on the page at timestamps. When they say the notes are in, read them (`db_list`, collection `notes`), pass them to
    the sub-agent that did the work, run 3c again, and mark each `status: "done"` with a short `reply`.
+   - **Find what each note is about before acting.** The note's `line` names it: the page's guess, unless the creator tapped another. Check it against their words. Without one, look just before the timestamp as well as at it: people
+     pause a moment late. If the words don't fit what's there, go by the words. When you tell the creator what you're changing, quote the line.
    - **Before marking one done, ask if it's a rule.** If it is, write it where the table above says.
    - **A story note changes the script, not only the cut.** Update the story card, reread the whole script against it, and fix everything the note
      implies in one go. "Who is this?" also asks for the name, the work and how they met.

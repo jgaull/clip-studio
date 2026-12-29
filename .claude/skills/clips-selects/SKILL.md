@@ -49,6 +49,7 @@ viewer won't have (chat, an earlier joke); clips *about* identifiable strangers 
      invites a pile-on often never gets posted.
    - **What will a stranger ask?** Who is this, what's this place called, how did they meet? Find the answer in the recording, or ask with the pitch. If the clip
      is useless without it (a place nobody names), don't pitch it.
+   - **Is it private?** For a recent death or other private family news, ask before cutting anything, however tender the moment is.
    - **Does the creator need to weigh in first?** For an explainer, write their point in one sentence and ask if it's right.
 4. **Write `work/pitches.md`**, then give a short numbered list in chat: title, time, length, and one line on whose story it is and how it ends.
 5. **🛑 Stop** and ask which go to rough cut. Approval is explicit. A rejected pitch stays rejected without pushback.

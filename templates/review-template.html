@@ -7,15 +7,17 @@
 <meta name="claude:search" content="A review player for a short video cut. Play the video, pause at any moment and type or dictate a note, which is saved with the exact timestamp; tap a note's time to jump back to that spot. Like timecoded review comments in a video review tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<!-- CONFIG: edit this block for each clip/version. ids stay the same across versions so notes line up. -->
+<!-- CONFIG: tools/review-page.py fills this in. ids stay the same across versions so notes line up. lines: [[start, end, "words"], ...] in seconds of this render. -->
 <script id="cfg" type="application/json">
 {
   "clip": "2026-01-31/01-example-clip",
   "title": "Example clip",
   "version": "fine cut v1",
   "videos": [
-    {"id": "wide", "file": "wide.mp4", "label": "16:9 fine cut", "aspect": "16/9"}
-  ]
+    {"id": "wide", "file": "wide.mp4", "label": "16:9 fine cut", "aspect": "16/9", "lines": []}
+  ],
+  "new": [],
+  "check": []
 }
 </script>
 <style>
@@ -41,6 +43,11 @@ button.go{background:var(--red);color:#fff;font-weight:600}
 .comp[hidden]{display:none}
 .comp b{color:var(--red)}
 textarea{display:block;width:100%;margin-top:8px;min-height:84px;font:16px/1.45 Inter,system-ui,sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.lines{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.lines[hidden]{display:none}
+.lines button{text-align:left;min-height:40px;padding:6px 12px;font-size:14px;line-height:1.35;background:var(--card);border:2px solid transparent}
+.lines button[aria-pressed=true]{border-color:var(--red);font-weight:600}
+li .ln{display:block;font-size:13px;color:var(--muted)}
 .mic.on{background:var(--red);color:#fff}
 .hint{font-size:13px;color:var(--muted)}
 ol{list-style:none;margin:14px 0 0;padding:0}
@@ -60,9 +67,10 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
 <main>
 <header>
 <h1 id="ttl">Review</h1>
-<p>Pause anywhere and leave a note: type it, or tap the mic (or your keyboard's mic on a phone). Hitting play again saves it. Tap a note's time to jump back there.</p>
+<p>Pause anywhere and leave a note: type it, or tap the mic (or your keyboard's mic on a phone). Hitting play again saves it. If it's about something said, check the right line is picked. Tap a note's time to jump back there.</p>
 </header>
 <div id="vids" style="display:contents"></div>
+<div class="foot" id="news" hidden></div>
 <div class="foot">
 <div class="bar"><button class="go" id="done">I'm done with this version</button><button id="copy">Copy all notes</button></div>
 <p id="fst">Notes save as you go. When you're done, tell Claude "notes are in" in chat and it will read them with their timestamps.</p>
@@ -89,6 +97,7 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
         <div class="bar"><button class="add">Add note here</button><span class="hint"></span></div>
         <div class="comp" hidden>
           <div>Note at <b class="at"></b> <span class="hint">· saves when you hit play</span></div>
+          <div class="lines" role="group" aria-label="Which line is this about?" hidden></div>
           <textarea placeholder="What should change here?"></textarea>
           <div class="bar"><button class="go save">Save note</button><button class="mic" hidden>🎙 Dictate</button><button class="cancel">Discard</button></div>
         </div>
@@ -97,6 +106,10 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
         <details hidden><summary></summary><ol class="old"></ol></details>
       </div>
     </section>`).join('');
+
+  const news = document.getElementById('news'), part = (h, a) => a && a.length ? '<h2>' + h + '</h2>' + a.map(x => '<p>' + esc(x) + '</p>').join('') : '';
+  news.innerHTML = part('New in this version', cfg.new) + part('Please check', cfg.check);
+  news.hidden = !news.innerHTML;
 
   // ---- video loading: fetch -> Blob (plain <video src> fails in the app's viewer)
   const load = async (v) => {
@@ -152,18 +165,34 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
   const secs = [...document.querySelectorAll('section[data-id]')];
   secs.forEach(sec => {
     const vid = sec.dataset.id, v = sec.querySelector('video'), comp = sec.querySelector('.comp'),
-      ta = sec.querySelector('textarea'), at = sec.querySelector('.at'), mic = sec.querySelector('.mic');
-    let t = 0, editing = null;
+      ta = sec.querySelector('textarea'), at = sec.querySelector('.at'), mic = sec.querySelector('.mic'),
+      box = sec.querySelector('.lines'), lines = (cfg.videos.find(x => x.id === vid) || {}).lines || [];
+    let t = 0, editing = null, line = '';
+    // Which line is the note about? People pause a moment late, so just after a new line starts the one before it is the better guess.
+    const showLines = (saved) => {
+      let i = -1; lines.forEach((l, k) => { if (l[0] <= t) i = k; });
+      const near = [i - 1, i, i + 1].filter(k => lines[k]);
+      if (saved !== undefined) line = saved;
+      else { const g = i > 0 && t - lines[i][0] < 0.7 ? i - 1 : i; line = lines[g] && t - lines[g][1] < 1.5 ? lines[g][2] : ''; }
+      const opts = near.map(k => lines[k][2]); if (line && !opts.includes(line)) opts.unshift(line);
+      box.replaceChildren(...[...new Set(opts)].map(x => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = '“' + x + '”'; b.setAttribute('aria-pressed', x === line);
+        b.addEventListener('click', () => { line = line === x ? '' : x; [...box.children].forEach(c => c.setAttribute('aria-pressed', c === b && !!line)); });
+        return b;
+      }));
+      box.hidden = !box.children.length;
+    };
     const open = (time, note) => {
       t = time; editing = note || null; at.textContent = fmt(t);
       ta.value = note ? note.text : ''; comp.hidden = false;
+      showLines(note ? note.line || '' : undefined);
     };
     const close = () => { comp.hidden = true; ta.value = ''; editing = null; stopMic(); };
     const commit = () => {
       const text = ta.value.trim();
       if (!text) { close(); return; }
-      const n = editing ? { ...editing, text, edited: now() } :
-        { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), clip: cfg.clip, version: cfg.version, video: vid, t: Math.round(t * 10) / 10, text, created: now(), status: 'open', reply: '' };
+      const n = editing ? { ...editing, text, line, edited: now() } :
+        { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), clip: cfg.clip, version: cfg.version, video: vid, t: Math.round(t * 10) / 10, line, text, created: now(), status: 'open', reply: '' };
       put(n); close();
     };
     v.addEventListener('pause', () => { if (!v.ended && comp.hidden) open(v.currentTime); });
@@ -198,7 +227,7 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
 
   // ---- render lists
   const row = n => `<li data-id="${esc(n.id)}" class="${n.status === 'done' ? 'done' : ''}">
-      <button class="t">${fmt(n.t)}</button><div class="tx">${esc(n.text)}</div><button class="x" aria-label="Delete note">✕</button>
+      <button class="t">${fmt(n.t)}</button><div class="tx">${n.line ? `<span class="ln">“${esc(n.line)}”</span>` : ''}${esc(n.text)}</div><button class="x" aria-label="Delete note">✕</button>
       ${n.reply ? `<div class="re">Claude: ${esc(n.reply)}</div>` : ''}</li>`;
   const render = () => {
     secs.forEach(sec => {
@@ -215,7 +244,7 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
 
   const asText = () => {
     const cur = notes.filter(n => n.version === cfg.version).sort((a, b) => (a.video > b.video ? 1 : a.video < b.video ? -1 : a.t - b.t));
-    return cfg.title + ' — ' + cfg.version + '\n' + cur.map(n => '[' + n.video + ' ' + fmt(n.t) + '] ' + n.text).join('\n');
+    return cfg.title + ' — ' + cfg.version + '\n' + cur.map(n => '[' + n.video + ' ' + fmt(n.t) + (n.line ? ' “' + n.line + '”' : '') + '] ' + n.text).join('\n');
   };
   document.getElementById('copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(asText()); setFoot('Copied. Paste it into the chat.'); }

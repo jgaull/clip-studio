@@ -95,6 +95,7 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `motion-scan.py <date> <start> <dur> <w:h:x:y>` | Finds moments when something moves through one part of the frame (B-roll hunting). |
 | `normalize-audio.py <clip.mp4> [target_db] [--dry-run]` | Peak-normalizes to 0 dB like Premiere, reports where the peak is, encodes the audio once, copies the video. See clips-audio. |
 | `subtitles.py draft/burn` | Drafts captions from a clip's audio, then burns them in the brand's style (uses fonts in `brands/<brand>/fonts/`, stops if the font is missing; needs libass, which the default ffmpeg has). See clips-subtitles. |
+| `review-page.py <out_dir> ...` | Builds the review page: web copies of the videos, the page, and the line spoken at every moment, so each note names its line. |
 | `contact-sheet.sh <video> <out.jpg> <cols> <vf> <w> <h> <t...>` | Tiles frames with a red thirds grid. For framing checks, B-roll hunting and picture quality. |
 | `plateblur.py <in> <out> "<track>" "<boxes>" src <map.tsv>` | For children's faces, and anything the creator specifically asks to blur; never licence plates or adults by default. Blurs with a hand-tracked box blur. Track and boxes are in **source (stream) time** and 16:9 source pixels; the render's `<kind>.map.tsv` (written by make-select.sh) places them on whatever frames show that picture, through the crop. A separate pass after make-select.sh: video re-encoded once, audio copied. Record the exact command in edit.txt; after a re-cut, re-run it unchanged with the new render's map. (Legacy `wide`/`vert` modes take render time: only for commands logged before 2026-12-16.) |
 | `sounds.py scan/top/at/find/mark <date> ...` | Non-speech sound detection (YAMNet, 521 AudioSet types) over audio.wav. Run with `tools/.venv/bin/python`. See "Sound detection". |
@@ -359,7 +360,15 @@ Review pages stay plain, so they look like drafts.
 
 ## Previews (artifact pages)
 
-**Every review page is a review player** : start from `templates/review-template.html`.
+**Every review page is a review player.** One command builds it, first version and every later one:
+
+```bash
+tools/review-page.py <scratchpad>/review --clip <date>/<NN-slug> --title "..." --version "fine cut v2" \
+  --video <NN-slug>=<clip>/final.mp4 --label <NN-slug>="09 · Title" --captions <NN-slug>=<clip>/edit.txt \
+  --new "What changed" --check "0:26: is it haven't or have to?"
+```
+
+Repeat `--video`, `--label` and `--captions` for each clip in a batch. Leave out `--captions` for a cut without subtitles: it's transcribed.
 The creator plays the video, pauses where they have a thought, and types or dictates a note; it's saved with the
 timestamp to the page's database, which Claude reads. This replaces quoting the transcript in chat.
 
@@ -367,15 +376,14 @@ timestamp to the page's database, which Claude reads. This replaces quoting the 
 - **One artifact for a clip's whole life** (rough cut → fine cut → final). Republish the same slug for
   each version so the notes stay together. Record the slug in `edit.txt`, e.g.
   `[review page] cfc5fabb-… https://claude.ai/artifact/…`.
-- Edit only the `cfg` JSON block at the top: `clip` (`<date>/<NN-slug>`), `title`, `version` (e.g.
+- The script writes the `cfg` JSON block at the top (edit by hand only if you must): `clip` (`<date>/<NN-slug>`), `title`, `version` (e.g.
   `rough cut v2`, `fine cut v1`, `final`), and `videos` (`id`, `file`, `label`, `aspect` `16/9` or `9/16`;
   vertical first once there is one). Keep the `id`s (`wide`, `vertical`) the same across versions.
-  Put the "New in vN" notes, hook reasoning and transcript in a section after the videos if wanted.
 - Publish with `publish_files` (index.html + the mp4s). On a **new** artifact, then call
   `declare_capabilities` with `{"db":{"rules":[{"path":"","read":"view","write":"owner"}]},"dictation":{}}`
   (it carries over to later republishes).
 - **Reading notes:** when they say the notes are in, `db_list` collection `notes` on the slug. Each note:
-  `video`, `t` (seconds in that render), `version`, `text`, `status`, `reply`. Map `t` to stream time
+  `video`, `t` (seconds in that render), `line` (the line it's about: the page's guess unless the creator tapped another; can be empty), `version`, `text`, `status`, `reply`. Map `t` to stream time
   through that render's ranges in `edit.txt`. Look at the frame at `t` before acting on a visual note.
   `reviews/<version>` holds `{done:true}` when they pressed "I'm done".
 - **Answering notes:** after the next render, `db_write` `merge` each note with `status: "done"` and a
@@ -384,16 +392,8 @@ timestamp to the page's database, which Claude reads. This replaces quoting the 
 - Dictation shows a mic in the desktop app and Chrome; on a phone, use the keyboard's mic. Hitting
   play saves an open note; pausing opens a new one at that time.
 
-- Make phone-size copies in the scratchpad: `scale=720:1280` (or `1280:720`), `-preset fast -crf 25-27`,
-  aac 128k, `-movflags +faststart`.
-- Publish an artifact page with the vertical on top and the 16:9 below, a "New in vN" note, the
-  transcript, and why the hook was chosen. Republish the same artifact for each new version.
-- **Videos must load through fetch → Blob URL.** A plain `<video src>` showed nothing in the app's viewer.
-  Use `<video data-file="vertical.mp4" controls playsinline>` with a status line, and a script that
-  fetches the file with a streaming reader, shows "Loading video… X of Y MB", then sets
-  `v.src = URL.createObjectURL(new Blob(parts, {type: 'video/mp4'}))`. Test locally with
-  `python3 -m http.server`, because `file://` fails.
-- Base64-inlining the video was too large.
+- One line in `--new` says why the hook was chosen, on the first version. Test a changed template with `python3 -m http.server`: `file://` can't load the videos.
+- **Videos load through fetch → Blob URL**, which the template does. A plain `<video src>` showed nothing in the app's viewer, and base64 was too large.
 
 ## Environment gotchas
 

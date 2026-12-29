@@ -6,6 +6,7 @@ For jokes and bits. The same joke is often told several ways live: work out exac
 
 - **Setup** gets the viewer to assume something. Keep only what the punch depends on: the topic, the attitude to it, and the idea the punch will flip.
 - **Punch** breaks the assumption. **End on the laugh word**, with about half a second of picture.
+  Before settling on the ending, look at the next 5-10 seconds: a face or the line after may be the bigger laugh.
 - **Tag** only if it heightens the same joke. One that explains or restarts it goes.
 
 ## Rules
