@@ -13,7 +13,15 @@ step of it. (Skip this if you're a sub-agent the producer briefed for this step.
 
 Every posted clip gets burned-in captions. **The style is `captions` in `<brand>/config.json`** (font, size, colours, shadow, outline,
 position, margins; pixels on a 1080x1920 frame). Once the creator has approved a style, don't change it without asking.
-For a new brand, match a screenshot of captions they already like: render candidates side by side with it, and measure pixels rather than guessing.
+
+**The first video: use the default style.** No `captions` in `config.json` means this brand hasn't chosen one, and the tools use the default. Don't ask about style before the
+creator has seen a finished cut, and don't hold the cut up for it. A sub-agent reports "default caption style used", so the producer can make the offer:
+- **With the first final cut**, say something like: "The captions are in our default style. If you'd like your own, I can help you set one up, or we can keep these."
+- **They want their own** (or leave notes on how the captions look): ask for a screenshot of captions they like, theirs or someone else's, and check `notes/subtitles.md` for
+  anything they said during setup. Render two or three candidates over a frame of their clip, side by side with the screenshot, measuring pixels rather than guessing.
+  They pick; save it as `captions` in `config.json`, then burn this batch again from the clean renders ("Redoing a subtitled clip").
+- **They're happy with the default:** save it as `captions` too (copy the block from `tools/brand.py show`), so nobody asks again.
+- **No answer:** carry on with the default. Mention it once more when they approve the final, then leave it until they bring it up.
 
 - **Text:** sentence case with punctuation, 2–3 lines, 4 sometimes. Prefer a longer caption over one that flashes by in a second.
 - **Placement:** centred at about 65% down (y=1250) stays clear of Instagram's caption area and buttons. The platforms' safe area decides where

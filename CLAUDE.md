@@ -15,7 +15,8 @@ before the creator sees a cut. If a step gets skipped, say which and why.
 The other `clips-*` skills are single steps inside that process; don't run them from here without the producer. Exceptions: `clips-setup`, and a
 sub-agent the producer briefed for one step.
 
-**No brand yet** (`tools/brand.py list` prints nothing): load `clips-setup`.
+**No brand yet** (`tools/brand.py list` prints nothing): load `clips-setup` instead of the producer, even if they asked for clips. Setup is its own session: finish it, then the first video
+starts in a new one.
 
 **Keep shared and personal apart.** Taste, names, accounts, private paths and lessons about one creator go in `brands/`. Bug fixes and craft rules that help
 anyone go in the shared files, which must never name a creator, brand, account or specific clip. When unsure, use `brands/`.

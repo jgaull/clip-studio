@@ -10,7 +10,7 @@ tools/, .claude/skills/, templates/     shared (in Git)
 brands/                                 this creator's own; ignored here, its own private repo
   machine.md, machine.json              drives, cards, network, recording format; default brand
   <brand>/
-    config.json                         what scripts read: folders, caption style, Metricool id
+    config.json                         what scripts read: folders, caption style (none = the default), Metricool id
     brand.md                            vision, audience, what to avoid, how the creator works
     notes/<stage>.md, notes/playbooks/  house rules; they win over the shared skill
     social.md, handles.md, posting-log.md

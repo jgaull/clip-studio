@@ -14,8 +14,10 @@ in only at the checkpoints. "The creator" is whoever `brand.md` names.
 
 ## 1. Settle the brand
 
-1. Run `tools/brand.py list`. None: load `clips-setup`. One: use it. Several: use the one the user named or whose footage
+1. Run `tools/brand.py list`. None: load `clips-setup`, and do no clip work until setup is complete. One: use it. Several: use the one the user named or whose footage
    this is. **If it isn't clear, ask.** Never guess: the brand decides the taste rules, where files go and which accounts get posted to.
+   Then run `tools/brand.py check <brand>`. Missing files or `[FILL IN]` blanks mean setup never finished: tell the user what's missing and offer to finish it with
+   `clips-setup` first.
 2. If it isn't the default, put `CLIP_BRAND=<brand>` in front of every `tools/` command, and in every sub-agent's brief.
 3. Read `brands/<brand>/brand.md` and `notes/producer.md` (if it exists). They win over this file. Read
    `tools/README.md` and skim the clips-* skills so your notes are specific.
@@ -126,6 +128,8 @@ clips-media (ingest, transcripts)
    - **Blur children's faces only.** No licence plates, no adults, nothing else, unless the creator asks for that specific blur. If a
      child's face is recognisable, blur it on the vertical `final.mp4` before subtitles: `tools/plateblur.py … src final.map.tsv`, checked frame by frame, each command logged in `edit.txt`.
    - **clips-audio**, then **clips-subtitles**. Any other cleanup you spot; say what you did.
+   - **No `captions` in the brand's `config.json`:** caption in the default style, and when you show that first final cut, offer to set up their own (clips-subtitles, "The first
+     video"). Don't raise it earlier.
    - A later note that changes picture or timing: change `timeline.otio`, re-render, then redo any blur (same commands, new map), audio and subtitles.
 8. **🛑 Final approval.** A clip is done only when the creator approves the finished file. Never claim approval they didn't give. Then:
    - `edit.txt` gets the final script and `[done <date>] Approved. Final = <project>/NN-slug.mp4`.

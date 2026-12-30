@@ -9,7 +9,7 @@
   tools/subtitles.py burn <clean.mp4> <captions.txt> <out.mp4>
       Burns the captions into the clean (unsubtitled) render.
 
-Style: "captions" in brands/<brand>/config.json. Sizes and positions are pixels on a 1080x1920 frame; x, y is
+Style: "captions" in brands/<brand>/config.json, or the default in brand.py if there is none. Sizes and positions are pixels on a 1080x1920 frame; x, y is
 the centre of the caption block (y=1250, about 65% down, stays clear of Instagram's caption area and the
 buttons on the right). shadow is a hard drop shadow down-right in shadow_color, outline a border. margin is
 the space left on each side.
