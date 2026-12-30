@@ -6,7 +6,7 @@ vertical, captions it and schedules it. You approve the pitches, the story and t
 ## Start
 
 1. Clone this repo on a Mac and open the folder in Claude Code.
-2. Say **"set up my clip studio"**. Claude installs the tools, asks about your brand and fills in your settings.
+2. Say **"set up my clip studio"**. Claude starts installing the tools (about 3.5 GB), and asks about your brand while they download.
 3. Say **"make clips from this video"**.
 
 ## What's shared and what's yours

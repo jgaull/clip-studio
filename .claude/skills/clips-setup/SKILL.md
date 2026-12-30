@@ -11,20 +11,42 @@ shared repo ignores. **Never write a creator's details into the shared files, an
 Find out where things stand first: `tools/setup.command --check`, `tools/brand.py list`, and `tools/brand.py check <brand>` for a half-finished one. Do only
 what's missing. For a second brand, skip step 1 and the machine questions.
 
-## 1. Tools
+## 1. Start the installs first
 
-If `--check` reports anything missing, tell the user what will be installed and roughly how big it is (about 3.5 GB in all: ffmpeg, whisper and its
-model, Python packages), and get a yes. Then run `tools/setup.command` in the Terminal panel. Homebrew needs their password, so they install that
-themselves from brew.sh. It's Mac only.
+The downloads take a while and the interview doesn't need them, so **get the installs running before asking anything about the brand, then interview while
+they run.** Don't mix brand questions into this step: the only things to settle here are the yes and, if needed, Homebrew.
 
-## 2. Interview
+1. If `--check` reports anything missing, say what will be installed and roughly how big it is (about 3.5 GB in all: ffmpeg, whisper and its model, Python
+   packages), and get one yes for all of it. It's Mac only.
+2. Start it:
+   - **Homebrew is there:** run `tools/setup.command` yourself with the Bash tool's `run_in_background`. It asks nothing, and you're told when it ends.
+     Don't run it in the foreground: that blocks the chat, and the user can't answer you.
+   - **Homebrew is missing:** it needs their password, so they run it themselves in the Terminal panel. Give them this one line, which goes straight on to
+     the rest, so they aren't needed again:
+
+     ```bash
+     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" && tools/setup.command
+     ```
+
+     They press Return and type their password when it asks (nothing shows as they type). Wait only until they say that's done and it's running, not until
+     it finishes. If a "Command Line Tools" window opens, they click Install.
+3. Say "That's installing in the background. Meanwhile, tell me about your brand," and ask the first round of step 2 in the same message.
+
+While it runs, don't sleep, poll in a loop or make them wait. In the Terminal panel nothing tells you when it ends, so look between interview rounds
+(`read_terminal`, or `tools/setup.command --check`). When it ends with `STATUS: DONE`, mention it in a line and carry on. If it says `STATUS: FAILED`, fix
+it and run it again (it only adds what's missing), without dropping the interview. Bring the user in only for something they alone can do.
+
+## 2. Interview, while that installs
+
+**Only two things here need the installs:** `tools/normalize.py --check` (step 2, needs ffmpeg) and the caption candidates (step 3). If a tool isn't in yet, take the
+file or screenshot now, go on to the next question, and run it when it's ready. Ask in plain chat messages, so they can answer at length.
 
 Ask in small rounds, two to four questions at a time, in plain words. They may be dictating. Offer to read what already exists first (website, profiles, a few posts)
 and draft answers for them to correct: that's quicker than a blank page. Skip anything they don't know yet.
 
 1. **The brands.** Which one first? One folder per brand with its own audience, style or accounts. Two shows sharing all three are one brand.
 2. **The footage.** What do they record with, how long, landscape or vertical, what resolution and frame rate? Get one real file and run
-   `tools/normalize.py --check` on it. **Do this early.** It says whether the footage fits, will be converted, or can't be used, and the process suits
+   `tools/normalize.py --check` on it. **Do this as soon as ffmpeg is in** (it's the first thing installed). It says whether the footage fits, will be converted, or can't be used, and the process suits
    long recordings of someone talking. If their footage is something else, say plainly what works today and what would have to be built (README, "Source format").
 3. **Storage.** Where should projects live (a long recording can be 70 GB), where are recordings backed up, and where should finished projects be archived (`projects_backup_dir` in machine.json)? Use exact paths, and check each exists.
 4. **Vision.** What it is, who it's for, what the clips should showcase, the goal, the tone, what to avoid, three short videos they love and why.
@@ -42,8 +64,9 @@ and draft answers for them to correct: that's quicker than a blank page. Skip an
    by name and confirm it with them.
 4. `machine.json`: `default_brand` only if one brand is used most; with several equal ones leave it empty, so tools ask instead of assuming.
    `sd_recording` and `relabel_ts_2997` only for a stream recorder that needs them (clips-media 2a, 2b).
-5. **Captions:** render two or three candidates over a frame of their footage, next to their screenshot, and let them pick. Then set `captions`.
+5. **Captions** (once the installs are done): render two or three candidates over a frame of their footage, next to their screenshot, and let them pick. Then set `captions`.
 6. `mkdir` the projects folder, then `tools/brand.py check <slug>` until only things they've chosen to leave are listed.
+7. Before going on, `tools/setup.command --check` must say `0 missing`.
 
 ## 4. Back it up
 
