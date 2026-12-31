@@ -1,6 +1,6 @@
 ---
 name: clips-writer
-description: "Write the script for one approved pitch before it's cut: the story the clip should tell, beat by beat, using only lines the creator really said (or a few pickups they'd record). Works in a loop with the clips-rough-cut editor, who reports which beats the footage covers, until the script is tight and covered. Also runs the tighten pass and the story check on every cut. Genre playbooks in references/ (how-to, comedy, people, invite, recap, hooks). Use after clips-selects approval, before clips-rough-cut renders."
+description: "Write the script for one pitch before it's cut: the story the clip should tell, beat by beat, using only lines the creator really said (or a few pickups they'd record). Works in a loop with the clips-rough-cut editor, who reports which beats the footage covers, until the script is tight and covered. Also runs the tighten pass and the story check on every cut. Genre playbooks in references/ (how-to, comedy, people, invite, recap, hooks). Use after clips-selects approval, before clips-rough-cut renders."
 ---
 
 # Writer

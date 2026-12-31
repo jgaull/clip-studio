@@ -1,7 +1,16 @@
 # Clip studio
 
 Turns long recordings into finished vertical shorts, with Claude Code as the production team: it pitches moments, writes and cuts the story, frames it for
-vertical, captions it and schedules it. You approve the pitches, the story and the final.
+vertical, captions it and schedules it.
+
+## How a batch goes
+
+1. **Ideas.** Give Claude a recording. While it's being copied and transcribed, Claude asks if you have goals or ideas; it's fine if you don't. You get 5 to 10 ideas.
+2. **Rough cut.** Every idea is cut, just to tell the story. You approve each one, ask for changes, or drop it.
+3. **Fine cut.** Each one you approve goes straight here: vertical crop, captions, sound, and all the detail. You approve the finished video.
+4. **Post.** You write the title and description, and Claude schedules it.
+
+Every message and review page says where you are, what Claude needs from you, and what happens next.
 
 ## Start
 

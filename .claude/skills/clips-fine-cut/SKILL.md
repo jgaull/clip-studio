@@ -15,7 +15,7 @@ Output: final ranges and a verified 16:9 render (`tight-16x9`), ready for clips-
 The numbers here are starting points. A brand's notes hold the ones its creator has approved.
 
 ## Hone the story
-- Start from the approved rough cut. Don't add beats that weren't approved; do cut anything extraneous.
+- Start from the approved rough cut, keeping anything the creator asked for in it, and do the notes they approved it with. Don't add beats that weren't approved; do cut anything extraneous.
 - **The finished cut gets clips-writer's tighten pass** before the creator sees it, on every clip. Finish the picture first, then cut what the writer returns.
 - **Remove "uh", "um", false starts and doubled words**, split at measured silences. If removing one leaves an audible or
   visible jump, try a neighbouring silence, cover it with B-roll, or leave it and say so.

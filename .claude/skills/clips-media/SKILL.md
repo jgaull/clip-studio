@@ -26,6 +26,8 @@ Done means (all inside the project's `work/` folder; the project folder itself h
 
 ## Steps
 
+**This is slow, so use the time:** once the copy is running, the producer asks the creator for goals and ideas (producer skill, step 1). Never hold the ingest for the answer.
+
 ### 1. Find the source and run its script
 
 | Source | Command |

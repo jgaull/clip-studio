@@ -62,27 +62,47 @@ the cut catches what the person cutting can't see.
 
 ## Workflow
 
-Three checkpoints for the creator: pitches, story (rough cut), final. A brand's `notes/producer.md` can move them.
+The creator approves two things, **clip by clip: the rough cut (the story), then the fine cut (the finished video).** A brand's `notes/producer.md` can change that.
+
+| Stage | What it's for | What the creator does | What happens next |
+|---|---|---|---|
+| 1. Ideas | What to make from this recording | Shares goals and ideas, or says they have none. Can drop or add to our list | Every idea becomes a rough cut |
+| 2. Rough cut | **The story:** which lines, which shots, what order, the hook, any pickup lines | Approves each clip, asks for changes, or drops it | An approved clip goes to the fine cut **at once**, without waiting for the others |
+| 3. Fine cut | **Everything else:** vertical crop, captions, sound, blur, pacing polish, B-roll timing | Approves each clip, asks for changes, or drops it | An approved clip is finished |
+| 4. Post | Title, description, day | Writes them and says yes | We schedule it |
+
+To the creator, always call the stages by these names: it's "fine cut", never "final cut" or "polish".
+
+**Whatever they ask for goes in the cut they're looking at.** If they ask for B-roll, captions or a vertical crop on a rough cut, put it in the next rough cut. Don't push
+back, save it for later, or ask whether it means they approve. The stages say what we do unasked and when, not what they may ask for.
+- **Approved, with notes:** the approval stands. Do a rough cut's notes in the fine cut; do a fine cut's notes, then show them the result before it counts as finished. If one would change what the story is, ask whether they want another rough cut first.
+- **A fine-cut note that needs a new script** sends the clip back to the rough cut. Say so.
+- Approval is their word in chat or the button on the review page, for that version. Notes alone, or silence, aren't approval. Record it in `edit.txt`:
+  `[rough cut approved <date>]`.
 
 **Aim for two rounds of notes per clip:** one on the rough cut, one on the fine cut. Story problems belong to the first. Every round after that costs the
 creator time and usually means the story was never settled, so see "When the notes keep coming".
 
 ```
-clips-media (ingest, transcripts)
-  → clips-selects: 5–10 pitches as TEXT             → 🛑 creator approves a subset
+clips-media (ingest, transcripts), slow            meanwhile: ask the creator for goals and ideas
+  → clips-selects: 5–10 ideas as TEXT               → creator can drop or add; don't wait
   → clips-writer ⇄ clips-rough-cut (coverage): the story card + script (you review both)
-  → clips-rough-cut (cut): 16:9, tightened          → 🛑 creator approves the story and any pickup lines
+  → clips-rough-cut (cut): 16:9, tightened          → 🛑 creator approves each story and any pickup lines
   → clips-fine-cut + tighten + clips-vertical + polish (clips-audio, clips-subtitles), straight through
-                                                    → 🛑 creator gives notes (rounds) → approves the final
+                                                    → 🛑 creator gives notes (rounds) → approves each fine cut
   → clips-social: their caption and title → scheduled. Nothing posts without their yes
   → retrospective: what would have saved a round?
   → archive: the finished project is copied to the backup drive
 ```
 
 1. **Media.** Run clips-media **yourself in the main session**: it needs the Terminal panel for network drives, and long copies.
-2. **Selects.** One sub-agent follows clips-selects, with any suggestions the creator made. Review the list against the vision, send
+   **While it runs, ask the creator, in one message:** do you have a goal for this video? Any ideas or moments you already want explored? Say that "no" is a fine
+   answer, and that they'll get 5–10 ideas either way. Save the answers in `work/producer-notes.md`. Don't ask what they've already told you.
+   No answer by the time the transcript is ready: go on without it.
+2. **Ideas.** One sub-agent follows clips-selects, with the creator's goals and ideas. Review the list against the vision, send
    back weak picks, then give a short numbered list: title, time, length, what it is, your idea for the story, concerns.
-   Pitch the full number even when they name the story they want. No renders yet. **🛑 Stop** for approval.
+   Always 5–10, even when they name the story they want. **Then start a rough cut of every one**, and say so: they can drop or add any while you work.
+   Wait for a yes only on an idea that clips-selects says needs one first (private news, the creator's own argument).
 3. **Script.** Per clip, a **writer** (clips-writer) and an **editor** (clips-rough-cut). Keep them separate, so the
    writer argues for the story before seeing what's easy to find. See "Writer and editor". Review the script yourself:
    is it short, does every beat earn its place, are pickups few, can the picture carry it? Then straight to the rough cut.
@@ -115,9 +135,10 @@ clips-media (ingest, transcripts)
    - Framing (clips-vertical), checking nose room yourself on every shot where someone is turned to the side; no repeated frames, lip sync within about a frame, nothing dated, picture quality.
    - Length, and each idea said once in its best version. (Only a joke's hook line may play twice; the same idea reworded is padding.)
    - Everything on the brand's "avoid" list.
-5. **Previews.** A review-player page made with `tools/review-page.py` (README, "Previews"), the same artifact from rough cut to final. Several clips ready
-   together go on ONE page. Then move intermediates to the Trash.
-6. **🛑 Notes.** The creator leaves them on the page at timestamps. When they say the notes are in, read them (`db_list`, collection `notes`), pass them to
+5. **Previews.** A review-player page made with `tools/review-page.py` (README, "Previews"), the same artifact from rough cut to finished. It shows each clip's
+   stage, what we need, and what each answer leads to. Several clips ready together go on ONE page, even at different stages. Then move intermediates to the Trash.
+6. **🛑 Notes.** The creator leaves them on the page at timestamps. When they say the notes are in, read them (`db_list`, collections `notes` and `decisions`), start the fine cut
+   of every clip they approved, pass the notes to
    the sub-agent that did the work, run 3c again, and mark each `status: "done"` with a short `reply`.
    - **Find what each note is about before acting.** The note's `line` names it: the page's guess, unless the creator tapped another. Check it against their words. Without one, look just before the timestamp as well as at it: people
      pause a moment late. If the words don't fit what's there, go by the words.
@@ -138,7 +159,7 @@ clips-media (ingest, transcripts)
    - **No `captions` in the brand's `config.json`:** caption in the default style, and when you show that first final cut, offer to set up their own (clips-subtitles, "The first
      video"). Don't raise it earlier.
    - A later note that changes picture or timing: change `timeline.otio`, re-render, then redo any blur (same commands, new map), audio and subtitles.
-8. **🛑 Final approval.** A clip is done only when the creator approves the finished file. Never claim approval they didn't give. Then:
+8. **🛑 Fine cut approval.** A clip is done only when the creator approves the finished file. Never claim approval they didn't give. Then:
    - `edit.txt` gets the final script and `[done <date>] Approved. Final = <project>/NN-slug.mp4`.
    - `final.mp4` moves up to the project folder as `NN-slug.mp4`; the caption, if any, sits beside it as `NN-slug.txt`. The
      project folder holds only approved clips; everything else stays in `work/`.
@@ -197,7 +218,18 @@ Give feedback the way a producer does: about the story and the audience, quoting
 
 ## Working with the creator
 
-**Before you tell or ask the creator anything, ask: what happens if we're wrong?**
+**They should never have to wonder what we want from them.** End every message, while a batch is in progress, with these three lines, one short sentence each:
+
+> **Where we are:** Rough cut, round 1 of 5 clips.
+> **What I need from you:** Watch each one and tell me if the story works: approve, ask for changes, or drop it.
+> **What happens next:** I start the fine cut (vertical, captions, sound) of each one you approve, and send a new rough cut of the rest.
+
+- Clips at different stages: say how many are at each, and list what you need by clip.
+- Nothing needed: say "Nothing right now", what you're working on, and what they'll see next.
+- Ask for one kind of thing at a time, and name what the answer sets off. Never "let me know what you think".
+- The page and the message must ask for the same thing.
+
+**Before you tell or ask the creator anything else, ask: what happens if we're wrong?**
 - **They'd see or hear it in the cut, and we can fix it:** leave it out. Make the best choice and let them react. That covers unclear words (put your
   best guess in the captions), which take, what was trimmed and why.
 - **They couldn't tell from watching, and it matters:** say it in one line. For example, something they asked for that the footage doesn't have, or a
@@ -206,7 +238,7 @@ Give feedback the way a producer does: about the story and the audience, quoting
 
 Before asking, try to find the answer in the footage, the brand notes or a web search.
 
-**A delivery message is the link, what's ready, and anything that passes this test.** Explain a decision only when they ask. Sub-agents still report
+**A delivery message is the link, what's ready, anything that passes this test, and the three lines.** Explain a decision only when they ask. Sub-agents still report
 everything to you; it stops with you.
 
 - Deliver a batch all at once, in one short message with every clip in one list. Assume they may read it on a phone.

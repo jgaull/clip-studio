@@ -390,15 +390,18 @@ tools/review-page.py <scratchpad>/review --clip <date>/<NN-slug> --title "..." -
 ```
 
 Repeat `--video`, `--label` and `--captions` for each clip in a batch. Leave out `--captions` for a cut without subtitles: it's transcribed.
+**The version sets the stage the page shows**, so it must start with `rough cut` or `fine cut`. Clips at different stages: add `--version <NN-slug>="rough cut v3"`
+for each one that differs from the main `--version`.
 The creator plays the video, pauses where they have a thought, and types or dictates a note; it's saved with the
 timestamp to the page's database, which Claude reads. This replaces quoting the transcript in chat.
+Each clip shows its stage, the question for this round, and three answers: approve, needs changes, or drop, with what each one leads to.
 
 - **Several clips ready together go on one page**, one video per clip with its slug as the video id.
 - **One artifact for a clip's whole life** (rough cut → fine cut → final). Republish the same slug for
   each version so the notes stay together. Record the slug in `edit.txt`, e.g.
   `[review page] cfc5fabb-… https://claude.ai/artifact/…`.
 - The script writes the `cfg` JSON block at the top (edit by hand only if you must): `clip` (`<date>/<NN-slug>`), `title`, `version` (e.g.
-  `rough cut v2`, `fine cut v1`, `final`), and `videos` (`id`, `file`, `label`, `aspect` `16/9` or `9/16`;
+  `rough cut v2`, `fine cut v1`), and `videos` (`id`, `file`, `label`, `version`, `stage`, `aspect` `16/9` or `9/16`;
   vertical first once there is one). Keep the `id`s (`wide`, `vertical`) the same across versions.
 - Publish with `publish_files` (index.html + the mp4s). On a **new** artifact, then call
   `declare_capabilities` with `{"db":{"rules":[{"path":"","read":"view","write":"owner"}]},"dictation":{}}`
@@ -406,7 +409,9 @@ timestamp to the page's database, which Claude reads. This replaces quoting the 
 - **Reading notes:** when they say the notes are in, `db_list` collection `notes` on the slug. Each note:
   `video`, `t` (seconds in that render), `line` (the line it's about: the page's guess unless the creator tapped another; can be empty), `version`, `text`, `status`, `reply`. Map `t` to stream time
   through that render's ranges in `edit.txt`. Look at the frame at `t` before acting on a visual note.
-  `reviews/<version>` holds `{done:true}` when they pressed "I'm done".
+- **Reading answers:** `db_list` collection `decisions`, one per clip: `video`, `version`, `stage` (`rough` or `fine`), `decision` (`approve`, `changes`, `drop`), `at`.
+  **Check `version` is the one now on the page**; an older one doesn't count. No answer, with notes, means changes. No answer and no notes: ask. `reviews/latest` holds
+  `{done:true, versions}` when they pressed "I'm done".
 - **Answering notes:** after the next render, `db_write` `merge` each note with `status: "done"` and a
   one-line `reply` ("Cut the um, 0:07"), so it shows struck through with your answer under it. Notes on
   older versions fold into "notes on earlier versions".

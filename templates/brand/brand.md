@@ -24,7 +24,7 @@ Creator: [FILL IN: name, pronouns, and anyone else who approves clips]. Every cl
 ## Working with the creator
 
 - [FILL IN: how they review (phone or computer), typed or dictated, how much detail they want]
-- Checkpoints: pitches, rough-cut story, finished video. [Change this if they want more or fewer.]
+- Approvals, clip by clip: the rough cut (story), then the fine cut (finished video). [Change this if they want more or fewer.]
 
 ## Facts to get right
 

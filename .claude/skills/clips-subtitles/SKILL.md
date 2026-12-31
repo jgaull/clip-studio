@@ -37,7 +37,7 @@ creator has seen a finished cut, and don't hold the cut up for it. A sub-agent r
    time with a font, check it's really that font: a missing one is silently replaced.
 5. **Install:** the clean `final.mp4` goes to the Trash (it can be re-rendered), the subtitled file takes its place, and `edit.txt` gets a
    `[subtitles]` block listing every caption with its times.
-6. **Preview** by republishing the review page as version `final` (README, "Previews"), each video under 32 MB.
+6. **Preview** by republishing the review page with this clip's version as `fine cut vN` (README, "Previews"), each video under 32 MB.
 
 ## Redoing a subtitled clip
 Re-render the clean version from `timeline.otio`, redo any blur, burn again from the `[subtitles]` block, and run clips-audio on the

@@ -12,9 +12,8 @@
 {
   "clip": "2026-01-31/01-example-clip",
   "title": "Example clip",
-  "version": "fine cut v1",
   "videos": [
-    {"id": "wide", "file": "wide.mp4", "label": "16:9 fine cut", "aspect": "16/9", "lines": []}
+    {"id": "wide", "file": "wide.mp4", "label": "Example clip", "version": "rough cut v1", "stage": "rough", "aspect": "16/9", "lines": []}
   ]
 }
 </script>
@@ -28,6 +27,19 @@ header{grid-column:1/-1}
 h1{margin:0;font:600 32px/1.05 "Inter Tight",Inter,sans-serif}
 .ver{color:var(--red);font-weight:600}
 header p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;font-size:14px}
+.steps li{display:block;border:0;padding:6px 12px;border-radius:8px;background:var(--line);color:var(--muted)}
+.steps li.here{background:var(--ink);color:var(--card);font-weight:600}
+.brief{margin-top:10px;padding:14px;border-radius:12px;background:var(--card)}
+.brief dl{margin:0;display:grid;gap:10px}
+.brief dt{font-weight:600}
+.brief dd{margin:0;color:var(--muted)}
+.how{font-size:14px;margin:10px 0 0}
+.stage{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--red)}
+.ask{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.ask h3{margin:0;font-size:16px;line-height:1.35}
+.ask button[aria-pressed=true]{background:var(--ink);color:var(--card);font-weight:600}
+.ask .next{margin:8px 0 0;font-size:14px;color:var(--muted)}
 section{background:var(--card);border-radius:12px;overflow:hidden;align-self:start}
 video{display:block;width:100%;background:#000;max-height:70vh}
 .st{padding:8px 14px 0;font-size:13px;color:var(--muted)}.st:empty{display:none}
@@ -65,12 +77,15 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
 <main>
 <header>
 <h1 id="ttl">Review</h1>
-<p>Pause anywhere and leave a note: type it, or tap the mic (or your keyboard's mic on a phone). Hitting play again saves it. If it's about something said, check the right line is picked. Tap a note's time to jump back there.</p>
+<ol class="steps" id="steps" aria-label="Stages"></ol>
+<div class="brief"><dl id="brief"></dl></div>
+<p class="how">To leave a note, pause anywhere and type it, or tap the mic (or your keyboard's mic on a phone). Hitting play again saves it. If it's about something said, check the right line is picked. Tap a note's time to jump back there.</p>
 </header>
 <div id="vids" style="display:contents"></div>
 <div class="foot">
-<div class="bar"><button class="go" id="done">I'm done with this version</button><button id="copy">Copy all notes</button></div>
-<p id="fst">Notes save as you go. When you're done, tell Claude "notes are in" in chat and it will read them with their timestamps.</p>
+<div class="bar"><button class="go" id="done">I'm done with this round</button><button id="copy">Copy all notes</button></div>
+<p id="left"></p>
+<p id="fst">Everything saves as you go. When you're done, tell Claude "notes are in" in chat: that's what starts the next step.</p>
 </div>
 </main>
 <script>
@@ -80,9 +95,43 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
   const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
   const now = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
   const ttl = document.getElementById('ttl');
-  ttl.innerHTML = esc(cfg.title) + ' <span class="ver">' + esc(cfg.version) + '</span>';
+  const vers = [...new Set(cfg.videos.map(v => v.version))];
+  ttl.innerHTML = esc(cfg.title) + (vers.length === 1 ? ' <span class="ver">' + esc(vers[0]) + '</span>' : '');
 
-  let db = null, dict = null, notes = [], local = false;
+  // ---- the stages: what this round is for, what we ask, and what each answer leads to
+  const STAGES = {
+    rough: {
+      name: 'Rough cut',
+      goal: 'Get the story right: the lines, the shots, the order and the opening.',
+      later: 'Vertical crop, captions, sound and finer editing normally come in the fine cut, but ask for anything you need now.',
+      ask: 'Does this tell the right story?',
+      answers: {
+        approve: ['Approve the story', n => 'Approved. Next: Claude starts the fine cut' + (n ? ', and works through your notes there.' : '.')],
+        changes: ['Needs changes', n => n ? 'Next: Claude changes the story from your notes and sends a new rough cut.' : 'Leave at least one note on the video, so Claude knows what to change.'],
+        drop: ['Drop this clip', () => 'Dropped. Claude stops working on this one.']
+      }
+    },
+    fine: {
+      name: 'Fine cut',
+      goal: 'Get the details right. The story is settled; this is the video as people will see it.',
+      later: 'After you approve, all that\'s left is the title, the description and the day it posts.',
+      ask: 'Is this finished?',
+      answers: {
+        approve: ['Approve as finished', n => 'Approved. Next: the title and description' + (n ? ', once Claude has made the changes in your notes.' : '. Nothing posts until you say so.')],
+        changes: ['Needs changes', n => n ? 'Next: Claude makes the changes and sends a new fine cut.' : 'Leave at least one note on the video, so Claude knows what to change.'],
+        drop: ['Drop this clip', () => 'Dropped. Claude stops working on this one.']
+      }
+    }
+  };
+  const clip = id => cfg.videos.find(v => v.id === id) || {};
+  const here = Object.keys(STAGES).filter(s => cfg.videos.some(v => v.stage === s));
+  const count = s => { const n = cfg.videos.filter(v => v.stage === s).length; return n + ' clip' + (n === 1 ? '' : 's'); };
+  document.getElementById('steps').innerHTML = [['', '1. Ideas'], ['rough', '2. Rough cut'], ['fine', '3. Fine cut'], ['', '4. Post']].map(([s, name]) =>
+    here.includes(s) ? `<li class="here" aria-current="step">${name} · ${count(s)}</li>` : `<li>${name}</li>`).join('');
+  document.getElementById('brief').innerHTML = here.map(s => `<div><dt>${here.length > 1 ? STAGES[s].name + ': the goal' : 'The goal of this round'}</dt><dd>${esc(STAGES[s].goal)} ${esc(STAGES[s].later)}</dd></div>`).join('') +
+    `<div><dt>What Claude needs from you</dt><dd>${cfg.videos.length > 1 ? 'Watch each clip and answer the question under it.' : 'Watch the clip and answer the question under it.'} Then tell Claude “notes are in” in chat.</dd></div>`;
+
+  let db = null, dict = null, notes = [], decisions = {}, local = false;
   const KEY = 'bc-notes-' + cfg.clip;
 
   document.getElementById('vids').innerHTML = cfg.videos.map(v => `
@@ -90,6 +139,7 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
       <video data-file="${esc(v.file)}" controls playsinline style="aspect-ratio:${esc(v.aspect)}"></video>
       <div class="st"></div>
       <div class="pad">
+        <p class="stage">${esc(v.version[0].toUpperCase() + v.version.slice(1))}</p>
         <h2>${esc(v.label)}</h2>
         <div class="bar"><button class="add">Add note here</button><span class="hint"></span></div>
         <div class="comp" hidden>
@@ -101,6 +151,9 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
         <ol></ol>
         <div class="empty">No notes on this version yet.</div>
         <details hidden><summary></summary><ol class="old"></ol></details>
+        <div class="ask"><h3>${esc(STAGES[v.stage].ask)}</h3>
+          <div class="bar">${Object.entries(STAGES[v.stage].answers).map(([k, a]) => `<button data-answer="${k}" aria-pressed="false">${esc(a[0])}</button>`).join('')}</div>
+          <p class="next" role="status"></p></div>
       </div>
     </section>`).join('');
 
@@ -125,7 +178,16 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
   };
 
   // ---- storage: db (Claude reads it), else this browser only
-  const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch (e) {} };
+  const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(notes)); localStorage.setItem(KEY + '-answers', JSON.stringify(decisions)); } catch (e) {} };
+  // an answer counts only for the version it was given on
+  const answer = id => { const d = decisions[id]; return d && d.version === clip(id).version ? d.decision : ''; };
+  const decide = async (id, k) => {
+    const v = clip(id), off = answer(id) === k;
+    if (off) delete decisions[id]; else decisions[id] = { video: id, version: v.version, stage: v.stage, decision: k, at: now() };
+    render();
+    if (db) { try { await (off ? db.doc('decisions/' + id).delete() : db.doc('decisions/' + id).set(decisions[id])); } catch (e) { setFoot('Could not save your answer to Claude: ' + e.message + '. Tell Claude in chat instead.'); } }
+    else saveLocal();
+  };
   const put = async (n) => {
     const i = notes.findIndex(x => x.id === n.id);
     if (i >= 0) notes[i] = n; else notes.push(n);
@@ -185,7 +247,7 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
       const text = ta.value.trim();
       if (!text) { close(); return; }
       const n = editing ? { ...editing, text, line, edited: now() } :
-        { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), clip: cfg.clip, version: cfg.version, video: vid, t: Math.round(t * 10) / 10, line, text, created: now(), status: 'open', reply: '' };
+        { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), clip: cfg.clip, version: clip(vid).version, video: vid, t: Math.round(t * 10) / 10, line, text, created: now(), status: 'open', reply: '' };
       put(n); close();
     };
     v.addEventListener('pause', () => { if (!v.ended && comp.hidden) open(v.currentTime); });
@@ -193,6 +255,7 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
     sec.querySelector('.add').addEventListener('click', () => { v.pause(); open(v.currentTime); ta.focus(); });
     sec.querySelector('.save').addEventListener('click', commit);
     sec.querySelector('.cancel').addEventListener('click', close);
+    sec.querySelectorAll('[data-answer]').forEach(b => b.addEventListener('click', () => { if (!comp.hidden) commit(); decide(vid, b.dataset.answer); }));
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commit(); } });
     sec.querySelector('ol').addEventListener('click', e => {
       const li = e.target.closest('li'); if (!li) return;
@@ -225,7 +288,10 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
   const render = () => {
     secs.forEach(sec => {
       const mine = notes.filter(n => n.video === sec.dataset.id).sort((a, b) => a.t - b.t);
-      const cur = mine.filter(n => n.version === cfg.version), old = mine.filter(n => n.version !== cfg.version);
+      const v = clip(sec.dataset.id), cur = mine.filter(n => n.version === v.version), old = mine.filter(n => n.version !== v.version);
+      const k = answer(v.id), open = cur.filter(n => n.status !== 'done').length;
+      sec.querySelectorAll('[data-answer]').forEach(b => b.setAttribute('aria-pressed', b.dataset.answer === k));
+      sec.querySelector('.next').textContent = k ? STAGES[v.stage].answers[k][1](open) : '';
       sec.querySelector('ol').innerHTML = cur.map(row).join('');
       sec.querySelector('.empty').hidden = cur.length > 0;
       const d = sec.querySelector('details');
@@ -233,24 +299,28 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
       d.querySelector('summary').textContent = old.length + ' note' + (old.length === 1 ? '' : 's') + ' on earlier versions';
       d.querySelector('.old').innerHTML = old.map(n => `<li data-id="${esc(n.id)}" class="${n.status === 'done' ? 'done' : ''}"><button class="t">${fmt(n.t)}</button><div class="tx">${esc(n.version)}: ${esc(n.text)}</div><span></span>${n.reply ? `<div class="re">Claude: ${esc(n.reply)}</div>` : ''}</li>`).join('');
     });
+    const left = cfg.videos.filter(v => !answer(v.id));
+    document.getElementById('left').textContent = !left.length ? (cfg.videos.length > 1 ? 'Every clip has an answer.' : 'You\'ve answered.') :
+      cfg.videos.length > 1 ? 'Still to answer: ' + left.map(v => v.label).join(', ') + '.' : 'Still to answer: ' + STAGES[left[0].stage].ask;
   };
 
+  const thisRound = () => notes.filter(n => n.version === clip(n.video).version);
   const asText = () => {
-    const cur = notes.filter(n => n.version === cfg.version).sort((a, b) => (a.video > b.video ? 1 : a.video < b.video ? -1 : a.t - b.t));
-    return cfg.title + ' — ' + cfg.version + '\n' + cur.map(n => '[' + n.video + ' ' + fmt(n.t) + (n.line ? ' “' + n.line + '”' : '') + '] ' + n.text).join('\n');
+    const cur = thisRound().sort((a, b) => (a.video > b.video ? 1 : a.video < b.video ? -1 : a.t - b.t));
+    return cfg.title + '\n' + cfg.videos.map(v => v.label + ' (' + v.version + '): ' + (answer(v.id) ? STAGES[v.stage].answers[answer(v.id)][0] : 'no answer yet')).join('\n') + '\n' + cur.map(n => '[' + n.video + ' ' + fmt(n.t) + (n.line ? ' “' + n.line + '”' : '') + '] ' + n.text).join('\n');
   };
   document.getElementById('copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(asText()); setFoot('Copied. Paste it into the chat.'); }
     catch (e) { setFoot(asText()); }
   });
   document.getElementById('done').addEventListener('click', async () => {
-    const n = notes.filter(x => x.version === cfg.version).length;
-    if (db) { try { await db.doc('reviews/' + cfg.version.replace(/[^\w-]+/g, '-')).set({ version: cfg.version, done: true, notes: n, at: now() }); } catch (e) {} }
-    setFoot(n + ' note' + (n === 1 ? '' : 's') + ' saved on ' + cfg.version + '. Tell Claude "notes are in" in chat.');
+    const n = thisRound().length;
+    if (db) { try { await db.doc('reviews/latest').set({ versions: Object.fromEntries(cfg.videos.map(v => [v.id, v.version])), done: true, notes: n, at: now() }); } catch (e) {} }
+    setFoot(n + ' note' + (n === 1 ? '' : 's') + (db ? ' saved' : ' kept in this browser') + '. Last step: ' + (db ? 'tell Claude "notes are in" in chat.' : 'tap Copy all notes and paste them into the chat.'));
   });
 
   render();
-  try { notes = JSON.parse(localStorage.getItem(KEY) || '[]'); render(); } catch (e) {}
+  try { notes = JSON.parse(localStorage.getItem(KEY) || '[]'); decisions = JSON.parse(localStorage.getItem(KEY + '-answers') || '{}'); render(); } catch (e) {}
   document.querySelectorAll('video[data-file]').forEach(load);
 
   (async () => {
@@ -261,7 +331,17 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
       db = await claude.use('db');
       clearTimeout(timer);
       if (!db) { setFoot('Not connected: notes save in this browser only. Use Copy all notes to send them.'); return; }
-      const pending = notes.slice();
+      const pending = notes.slice(), waiting = { ...decisions };
+      db.collection('decisions').onSnapshot(snap => {
+        const remote = Object.fromEntries(snap.docs.map(d => d.data()).map(d => [d.video, { ...d }]));
+        if (!snap.metadata || !snap.metadata.fromCache) {
+          // push up answers given before the connection came up, unless Claude already has one for this version
+          Object.values(waiting).forEach(d => { const r = remote[d.video]; if (!r || (r.version !== d.version && d.version === clip(d.video).version)) { db.doc('decisions/' + d.video).set(d).catch(() => {}); remote[d.video] = d; } });
+          Object.keys(waiting).forEach(k => delete waiting[k]);
+          try { localStorage.removeItem(KEY + '-answers'); } catch (e) {}
+        }
+        decisions = remote; render();
+      }, e => setFoot('Could not load your answers: ' + e.message));
       db.collection('notes').onSnapshot(snap => {
         const remote = snap.docs.map(d => d.data());
         if (!snap.metadata || !snap.metadata.fromCache) {
