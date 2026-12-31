@@ -59,10 +59,11 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 - Check B-roll frames for stray hands or bodies at the edge.
 
 ## Layout, when the recording is a screen with a camera box (games, tutorials)
-**You choose the layout, cut by cut.** There's no standard one, and no fixed position or split. For each shot, ask what the viewer needs to see at that moment:
-- the person, for a reaction or a line that's about them: a plain crop on them
-- the screen, when the action or the text on it is the point: a plain crop, or most of the frame
-- both, when one answers the other: a stack (README, "Stacked shots"), with whichever matters more given more room, on top or below as suits the shot
+**You choose the shot, cut by cut: whatever best tells the story at that moment.** There's no standard layout, position or split. What you have to work with:
+- any part of the frame blown up to fill the video: the person's face for a reaction, one corner of the game, a message on the screen (`zoom`)
+- the usual full-height crop
+- two or more parts, one above the other, in any order and share (`stack`)
+These are options, not a checklist. If the story wants a shot the tools can't make, tell the producer instead of settling for the nearest one.
 Change layout at a cut, when it helps the story, not for variety. Look at the shot's own frames to decide; don't carry numbers over from another cut or stream without checking them.
 Pass each shot's choice to clips-vertical: what's in the frame, how it's arranged, and why.
 

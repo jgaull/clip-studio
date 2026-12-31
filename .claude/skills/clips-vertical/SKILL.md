@@ -15,7 +15,7 @@ Turn the fine cut's ranges into `final.mp4` (1080x1920) by choosing a start and 
 window (x = left edge, 0–1312, 656 = centre), always full height. See the README's crop syntax.
 
 ## Rules
-- **Headroom:** use the full 1080 height. Cropping in is a digital zoom: only if framing is truly off. If the footage has no headroom, a crop can't add it: say so.
+- **Headroom:** use the full 1080 height. Cropping in is a digital zoom: only if framing is truly off, or the fine cut editor chose it for a screen recording (below). If the footage has no headroom, a crop can't add it: say so.
 - **A stream's own chat ticker, logo or overlay stays in.** Don't zoom or crop to lose it. Read what the ticker says during the clip, and tell the producer about anything awkward.
 - **Nose room** (also lead room, looking space): the person goes on the side they're facing *away* from, with open space in front of the face. Facing
   right, they sit left of centre; facing left, right of centre. The same goes for the direction someone or something moves.
@@ -41,8 +41,10 @@ window (x = left edge, 0–1312, 656 = centre), always full height. See the READ
 - **No speaker's face in B-roll under their narration.** If no crop can leave them out, send the shot back to the fine cut.
 
 ## Screen recordings with a camera box (games, tutorials)
-**The fine cut editor chooses each shot's layout** (clips-fine-cut, "Layout"): the person, the screen, or both stacked. Carry it out here. If one doesn't work in 9:16, tell the editor or
+**The fine cut editor chooses each shot** (clips-fine-cut, "Layout"): part of the frame blown up, a full-height crop, or parts stacked. Carry it out here. If one doesn't work in 9:16, tell the editor or
 the producer what's wrong rather than switching to a different layout yourself.
+- `"zoom 1520,578,282"` fills the video with one part of the picture: `x,y,width` (README, "Zoomed shots"). Keep it inside the camera box. A small box gets soft when it's
+  blown up this far (about 4x for a 280-pixel width): look at it full size, and tell the editor if it's too soft.
 - A stack goes in the same `crop` command, one pane per part of the picture: `"stack 960:1405,592,515|460,0,940"`, each `height:x,y,width` (README, "Stacked shots"). Those numbers only show the format.
 - **Set the panes from the shot's own frames.** Camera boxes move and change size, so nothing carries over from another shot unchecked. A sliver of game or desk along a pane's edge looks like a mistake.
 - Text on the screen that matters must be readable on a phone, and never cut through: check a full-size frame.

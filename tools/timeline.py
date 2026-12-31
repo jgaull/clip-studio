@@ -11,7 +11,9 @@ Spec: tools/README.md "Timelines (.otio)".
       significant digits), to rebuild an old render exactly; check with a frame-map diff.
   tools/timeline.py crop <file.otio> "<x0>x1;x0>x1;...>"
       Sets each V1 clip's crop pan (one entry per V1 clip in order, the last repeats), as make-select.sh's crop.
-      An entry can also be a STACK, parts of the picture one above the other (a game and the player's camera):
+      An entry can also be a ZOOM, one part of the picture blown up to fill the video (a face from a small camera box):
+        "zoom 1500,578,282"   x,y,width of the part; its height follows (width x 16/9). x can pan: 1500>1540
+      Or a STACK, parts of the picture one above the other (a game and the player's camera):
         "stack 900:1405,600,515|300,20,900"   panes top to bottom, each  height:x,y,width
       height is the pane's height in the 1080x1920 video (the last one takes what's left); x,y,width is the part of the
       1920x1080 source it shows. Its source height follows from those, so nothing is ever stretched. x can pan: 300>420.
@@ -172,7 +174,11 @@ def from_ranges(date, slug, ranges, crop, out=None, legacy=False):
 OUT_W, OUT_H = 1080, 1920
 def parse_stack(spec, span):
     """"stack H:x,y,w|...|x,y,w" -> panes [{"h": out height, "x": [[0,x0],[span,x1]], "y", "w", "sh": source height}]"""
-    panes, left = [], OUT_H
+    panes, left, who = [], OUT_H, "stack pane"
+    if spec.strip().startswith("zoom"):
+        rect = spec.strip()[len("zoom"):]
+        if "|" in rect or ":" in rect: sys.exit(f"zoom takes one x,y,width, got {rect.strip()!r}")
+        spec, who = "stack" + rect, "zoom, part"
     parts = spec.strip()[len("stack"):].split("|")
     for i, p in enumerate(parts):
         try:
@@ -181,12 +187,12 @@ def parse_stack(spec, span):
             x0, x1 = (float(v) for v in (x.split(">") * 2)[:2])
             y, w = int(y), int(w)
             h = int(hs) if hs.strip() else left if i == len(parts) - 1 else None
-        except ValueError: sys.exit(f"stack pane {i + 1}: expected height:x,y,width, got {p.strip()!r}")
-        if h is None: sys.exit(f"stack pane {i + 1}: only the last pane can leave out its height")
-        if h < 2 or h % 2 or w < 2: sys.exit(f"stack pane {i + 1}: the height must be even, and both sizes at least 2 (height {h}, width {w})")
+        except ValueError: sys.exit(f"{who} {i + 1}: expected height:x,y,width, got {p.strip()!r}")
+        if h is None: sys.exit(f"{who} {i + 1}: only the last pane can leave out its height")
+        if h < 2 or h % 2 or w < 2: sys.exit(f"{who} {i + 1}: the height must be even, and both sizes at least 2 (height {h}, width {w})")
         sh = round(w * h / OUT_W); left -= h
         if min(x0, x1) < 0 or max(x0, x1) + w > 1920 or y < 0 or y + sh > 1080:
-            sys.exit(f"stack pane {i + 1}: shows x {num(min(x0, x1))}-{num(max(x0, x1) + w)}, y {y}-{y + sh}, which is outside the 1920x1080 picture")
+            sys.exit(f"{who} {i + 1}: shows x {num(min(x0, x1))}-{num(max(x0, x1) + w)}, y {y}-{y + sh}, which is outside the 1920x1080 picture")
         panes.append({"h": h, "x": [[0.0, num(x0)], [span, num(x1)]], "y": y, "w": w, "sh": sh})
     if left: sys.exit(f"stack heights add up to {OUT_H - left}, not {OUT_H}")
     return panes
@@ -210,6 +216,7 @@ def set_crop(vc, spec):
     """segment-relative pan, like keyframes on a clip in an editor: "x0>x1" puts x0 on the clip's first frame and
     reaches x1 at pan_span (make-select.sh's d) or else at the clip's end."""
     m = md(vc); span = m.get("pan_span", sec(vc.source_range.duration))
+    if spec.strip().startswith("zoom"): m["crop"] = {"stack": parse_stack(spec, span)}; return    # drawn as a single pane
     if spec.strip().startswith("stack"): m["crop"] = {"stack": parse_stack(spec, span)}; return
     x0, x1 = (float(v) for v in (spec.split(">") * 2)[:2])   # "600" = "600>600", as in make-select.sh
     m["crop"] = {"x": [[0.0, num(x0)], [span, num(x1)]]}

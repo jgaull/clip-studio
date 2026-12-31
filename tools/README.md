@@ -228,6 +228,8 @@ tools/timeline.py render <timeline.otio> <kind> [--wide] [--why "..."]          
 - Edit by changing the ranges and converting again (`from-ranges` overwrites `timeline.otio`, so redo any
   `crop`/`swap` steps after it; they're logged in edit.txt), or with a short Python edit through
   `opentimelineio` for anything the commands don't cover. Log every command in edit.txt.
+- **Zoomed shots** (2026-12-31): a `crop` entry `zoom x,y,width` blows one part of the picture up to fill the video, e.g. `"zoom 1520,578,282"` for a face in a camera box. Its height is
+  width x 16/9, so nothing is stretched, and it has to fit in the 1920x1080 frame. `x` can pan. Stored and mapped as a stack with one pane, so blurs follow it.
 - **Stacked shots** (2026-12-31), for a game or a screen with a camera box. In `crop`, any entry can be `stack <pane>|<pane>|...`, top to bottom, each `height:x,y,width`:
   `"stack 960:1405,592,515|460,0,940;656"` stacks shot 1 and crops shot 2 as usual. `height` is in the 1080x1920 video, must be even, and can be left out of the last pane, which takes the rest.
   `x,y,width` is the source rectangle's corner and width; its height is worked out, so nothing is stretched. `x` can pan (`300>420`), smoothly, like a plain crop. Wrong sizes stop with a message.
