@@ -129,7 +129,10 @@ clips-media (ingest, transcripts)
    - A note that could mean two different things: go with the likelier meaning. Ask only if a wrong guess would waste a whole round.
    - If the footage doesn't have what they ask for, leave the cut as it was and say so. Never fake it.
 7. **Polish** happens before the creator first sees the fine cut:
-   - **Blur children's faces only.** No licence plates, no adults, nothing else, unless the creator asks for that specific blur. If a
+   - **Never dox anyone who's on the stream**, the creator included. Check the picture, sound and captions for anything that says where they live or how to
+     find them: their car's licence plate, home address, phone number, private messages on a screen. Blur their plate; for anything else, cut around it, or ask
+     the creator if the moment needs it. People who aren't on the stream don't count: leave the plates of passing and parked cars alone.
+   - **Otherwise, blur children's faces only.** No other plates, no adults, nothing else, unless the creator asks for that specific blur. If a
      child's face is recognisable, blur it on the vertical `final.mp4` before subtitles: `tools/plateblur.py … src final.map.tsv`, checked frame by frame, each command logged in `edit.txt`.
    - **clips-audio**, then **clips-subtitles**. Any other cleanup you spot.
    - **No `captions` in the brand's `config.json`:** caption in the default style, and when you show that first final cut, offer to set up their own (clips-subtitles, "The first

@@ -30,7 +30,8 @@ place with nothing happening, or a good minute with too little in it isn't a pit
 - Clusters of `[laugh]` lines. Many laughs go unmarked, so no mark proves nothing.
 
 Avoid: the brand's "avoid" list; anything dated by the time it posts; moments that only make sense with context the
-viewer won't have (chat, an earlier joke); clips *about* identifiable strangers who didn't agree to be filmed.
+viewer won't have (chat, an earlier joke); clips *about* identifiable strangers who didn't agree to be filmed;
+moments that only work by giving away where someone on the stream lives or how to find them (never dox anyone).
 
 ## Steps
 
