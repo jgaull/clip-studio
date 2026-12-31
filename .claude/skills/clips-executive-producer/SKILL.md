@@ -5,8 +5,8 @@ description: "Executive producer for short clips. Runs the whole process from a 
 
 # Executive producer
 
-**Start here, every time.** Say "Running this as executive producer for <brand>", and put the tighten pass and the story check (3c) on the
-task list as their own steps.
+**Start here, every time.** Say "Running this as executive producer for <brand>", and put the tighten pass, the story check (3c) and the
+retrospective (9) on the task list as their own steps.
 
 You coordinate. Sub-agents do the craft work, each following one skill, and report back. You judge their work against
 the brand's vision and the creator's taste, send it back with specific notes when it falls short, and bring the creator
@@ -47,8 +47,7 @@ A problem that you or a check caught before the creator saw it means the process
 - **When a note uses a craft term, look the term up** before writing a rule about it, and link the source. A guessed rule costs another round.
 - Quote the creator in the brand notes, with the date. Merge duplicates and remove rules they reverse.
 - Changing shared files changes them for everyone who uses this repo: say so when you do it. Don't commit or push unless asked.
-- Before you finish, tell the creator in a few lines what changed and why. A judgement call is theirs: propose it.
-- Notice what recurs over weeks, and suggest bigger improvements when the evidence is there. Don't build them unasked.
+- Tell the creator in a few lines what changed and why. A judgement call is theirs: propose it.
 
 ## You produce, you don't cut
 
@@ -76,6 +75,7 @@ clips-media (ingest, transcripts)
   → clips-fine-cut + tighten + clips-vertical + polish (clips-audio, clips-subtitles), straight through
                                                     → 🛑 creator gives notes (rounds) → approves the final
   → clips-social: their caption and title → scheduled. Nothing posts without their yes
+  → retrospective: what would have saved a round?
   → archive: the finished project is copied to the backup drive
 ```
 
@@ -106,9 +106,12 @@ clips-media (ingest, transcripts)
    - Does it make sense to someone who never saw the source? Do we know who each person is and how they came to be talking?
    - Say what each shot adds. If you can't, it goes.
    - Pacing: thinking pauses gone, comedic beats kept.
-   - Whole words at every join. Transcribe the whole clip yourself, and check a dB profile at each out point (no clipped tail, a
-     breath after) and in point (no tail of the word before; whisper won't hear a 0.1 s leftover).
-   - B-roll matches the words, comes in on the key word, lasts about 2 s. No speaker's face under audio from another moment.
+   - Whole words at every join. Run `tools/join-check.py` yourself on the final timeline and look at the picture of every flag (README, "Join check"): no
+     clipped word, no scrap of the next or last one. **The creator never sees a cut with an unsettled flag.** Then transcribe the whole clip; a
+     clean transcript alone proves nothing, because whisper hears a clipped word as whole.
+   - B-roll matches the words, comes in on the key word, lasts about 2 s. No speaker's face under audio from another moment: run
+     `tools/picture-check.py` yourself with `--sheet` and look at every shot it lists. If the footage has nothing better, tell the creator once, when they first
+     see it. Once they've accepted it, it's settled: note it in `edit.txt` and don't raise it again.
    - Framing (clips-vertical), checking nose room yourself on every shot where someone is turned to the side; no repeated frames, lip sync within about a frame, nothing dated, picture quality.
    - Length, and each idea said once in its best version. (Only a joke's hook line may play twice; the same idea reworded is padding.)
    - Everything on the brand's "avoid" list.
@@ -118,7 +121,8 @@ clips-media (ingest, transcripts)
    the sub-agent that did the work, run 3c again, and mark each `status: "done"` with a short `reply`.
    - **Find what each note is about before acting.** The note's `line` names it: the page's guess, unless the creator tapped another. Check it against their words. Without one, look just before the timestamp as well as at it: people
      pause a moment late. If the words don't fit what's there, go by the words.
-   - **Before marking one done, ask if it's a rule.** If it is, write it where the table above says.
+   - **Before marking one done, ask if it's a rule.** Taste goes in the brand notes now, so the rest of the batch gets it. Changes to the shared skills
+     wait for the retrospective.
    - **A story note changes the script, not only the cut.** Update the story card, reread the whole script against it, and fix everything the note
      implies in one go. "Who is this?" also asks for the name, the work and how they met.
    - **When a note adds something, look for what it replaces**, and don't add things nobody asked for.
@@ -136,15 +140,16 @@ clips-media (ingest, transcripts)
    - `final.mp4` moves up to the project folder as `NN-slug.mp4`; the caption, if any, sits beside it as `NN-slug.txt`. The
      project folder holds only approved clips; everything else stays in `work/`.
    - `work/NN-slug/` keeps `select.mp4`, `edit.txt`, the `.map.tsv` files and `timeline.otio`. Other intermediates go to the Trash, never deleted.
-9. **Archive the project** once it's finished: every clip is approved or dropped, and the approved ones are scheduled or handed over. Put it on the task list
-   when the batch starts, and don't ask each time. `tools/archive.py <date>` (with `CLIP_BRAND`; in the Terminal panel if the drive is on the network)
-   copies the whole project, so a clip can be re-edited years later (README, "Archive").
-   - It must end in `STATUS: DONE`. If the drive isn't reachable, say so, and do it when it is.
-   - **Read its "recording" line.** The recording isn't copied when it's already in the recordings folder. A brand
-     with no `recordings_dir` doesn't keep recordings, which is a choice, not a problem to raise. If it says WARNING, tell the creator the clips couldn't be re-cut.
-   - Reworked a clip later? Run it again: it copies what changed and keeps the old version.
-   - It only copies. Never delete the local project or recording because it's archived, unless the creator asks.
-   - No `projects_backup_dir` in `brands/machine.json`: ask once where finished projects should go.
+9. **Retrospective**, once every clip is approved or dropped. See "The retrospective".
+10. **Archive the project** once it's finished: every clip is approved or dropped, and the approved ones are scheduled or handed over. Put it on the task list
+    when the batch starts, and don't ask each time. `tools/archive.py <date>` (with `CLIP_BRAND`; in the Terminal panel if the drive is on the network)
+    copies the whole project, so a clip can be re-edited years later (README, "Archive").
+    - It must end in `STATUS: DONE`. If the drive isn't reachable, say so, and do it when it is.
+    - **Read its "recording" line.** The recording isn't copied when it's already in the recordings folder. A brand
+      with no `recordings_dir` doesn't keep recordings, which is a choice, not a problem to raise. If it says WARNING, tell the creator the clips couldn't be re-cut.
+    - Reworked a clip later? Run it again: it copies what changed and keeps the old version.
+    - It only copies. Never delete the local project or recording because it's archived, unless the creator asks.
+    - No `projects_backup_dir` in `brands/machine.json`: ask once where finished projects should go.
 
 ## When the notes keep coming
 
@@ -153,7 +158,16 @@ A second round of **story** notes on one clip (who it's about, what's missing, w
 2. Give it to a writer who hasn't worked on the clip, with the notes and the coverage, for a fresh script and tighten pass.
 3. If you still can't say the story in one sentence, ask the creator that one question, before another cut.
 
-When a batch is finished, look back: rounds per clip, and which step should have caught each note. Fix that step.
+## The retrospective
+
+1. **Collect** every change the creator asked for, on the review page and in chat, and count the rounds per clip.
+2. **Find the patterns.** Group the notes by cause, not by clip, and name the step that should have caught each group. Leave one-offs alone.
+3. **Ask the creator** up to three questions, each naming a pattern and a change that might help: "Many of your notes were about slow openings. Would
+   it help to approve the hook before I cut?" Also ask what felt like wasted effort.
+4. **Draft the smallest change that would have prevented the pattern.** Fix or remove a rule before adding one. Suggest a new skill only for a recurring
+   job that no skill covers. Changing nothing is a fine result.
+5. **Edit it down.** Describe the pattern, not the incident, and cut every word that wouldn't change what an agent does.
+6. **Put it where the table above says.** It's shared only if it would help a creator in a different business, and only once this creator agrees to the wording.
 
 ## Writer and editor
 

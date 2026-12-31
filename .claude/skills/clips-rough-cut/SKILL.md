@@ -37,7 +37,7 @@ In: `script.md`. Out: `coverage.md` in the clip folder, and a status per beat in
    Once recorded, cut them in like any take and note them in `edit.txt`.
 2. Map each take with `tools/phrases.py`, and `tools/words.py` near cut points. Cut on the word edges it prints.
 3. Render 16:9: `tools/make-select.sh <date> <slug> "<ranges>" wide "<why>" tight-16x9`.
-4. Transcribe the render: every word whole, and matching the script. Send the transcript (sounds marked) and a contact
+4. Run `tools/join-check.py` and settle each flag (README, "Join check"). Transcribe the render: every word whole, and matching the script. Send the transcript (sounds marked) and a contact
    sheet for the writer's **tighten pass**, make those cuts, then send it for the **story check**. The creator doesn't see a cut that hasn't had both.
 5. Return the render, ranges and B-roll ideas. If a line plays worse than it read, propose the change to the writer.
 6. **🛑 The creator reviews the story** (via the producer). Loop until approved, then clips-fine-cut.
@@ -54,5 +54,5 @@ In: `script.md`. Out: `coverage.md` in the clip folder, and a status per beat in
 - **Sounds can be the joke.** Beeps, ums and laughs often never reach the transcript. `tools/words.py` flags gaps that hold sound:
   listen to each before cutting it.
 - **Silent B-roll of someone: listening or smiling, not talking.** Show a photo or artwork once, person first, then their work.
-- **Never a speaker's face under audio from another moment.**
+- **Never a speaker's face under audio from another moment.** Look at the frames of every `@` piece in the ranges, or run `tools/picture-check.py` once there's a timeline.
 - **About half a second of picture** after the last word, ending before an odd expression.

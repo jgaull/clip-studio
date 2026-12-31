@@ -89,6 +89,8 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `phrases.py <date> <start> <dur> [min_gap]` | Phrase map: each phrase transcribed from its own audio, with the gaps between them. Use it to plan the cut. |
 | `words.py <date> <start> <end>` | Each word's real start and end (forced alignment + loudness), and the gaps between. Cut on these. Flags gaps that hold sound (beeps, ums, laughs) and prints the whole-stream transcript lines for the window. See "Word timing". |
 | `split-crop.py <timeline.otio> <recording> '<json>'` | Several crop moves inside one shot, e.g. panning between two people. JSON: `{"seg":[[t_end or null,x0,x1],...]}`, seg from 1, t_end in stream seconds. Run with `tools/.venv-align/bin/python`, then `timeline.py render`. |
+| `join-check.py <date> <slug or "ranges"> [--pics <dir>]` | Finds audio cuts that land inside a sound: clipped words and leftover scraps. Run with `tools/.venv-align/bin/python`. See "Join check". |
+| `picture-check.py <date> <slug> [--sheet <file.png>]` | Lists every shot whose picture and sound come from different moments, with frames to look at. Run with `tools/.venv-align/bin/python`. See "Picture check". |
 | `sync-check.py <clip> <source> <src_start> <crop_x> [t]` | Lip-sync of one point: which source frame and which source audio a clip moment came from. |
 | `sync-segments.py <date> <wide.mp4> "<ranges>"` | Runs sync-check on every on-camera segment of a 16:9 render. |
 | `frame-check.py <clip.mp4>` | Lists repeated (frozen) frames. A finished cut should list none. |
@@ -317,9 +319,29 @@ to ~0.1 s late (harmless). A start after a soft consonant can land late ("for" w
 - If someone said a number differently from how it's spelled ("seven twenty"), those words align loosely and may
   print `?`; the words around them are still right.
 
+## Join check (join-check.py)
+
+`tools/.venv-align/bin/python tools/join-check.py <date> <slug> --pics <scratchpad>/joins` reads the dialogue track of `timeline.otio`; a cut with no
+timeline yet takes its ranges string instead. It measures the recording on both sides of each cut, because the render can't show what was thrown away.
+
+- **Look at the picture of every `INSIDE` and `TIGHT`**, then do one of these, and run it again:
+  - **A clipped word:** move the cut to the quiet spot that keeps the whole word, or to the word's edge it prints if there's none.
+  - **A scrap of a word we didn't want:** move the cut the other way, so all of it goes.
+  - **Two words run together, no quiet spot:** keep both words, use another take, or cut in the closure before a b, d, g, k, p or t ("Word timing").
+  - **Fine as it is** (a breath, wind, a beep, the last fade of an "s"): leave it, and say why in `edit.txt`.
+- Tested 2026-12-30: it flagged all 5 known misses it was given, including a leftover the whole-clip transcript had passed. On 6 approved
+  clips it flagged 26 of 100 cuts: some real, some harmless. So a flag means look, not move.
+- It can't judge rhythm, or whether the voice jumps in pitch across a join. If the recording isn't in `raw/` it reads audio.wav, which can sit up to 0.1 s off.
+
+## Picture check (picture-check.py)
+
+`tools/.venv-align/bin/python tools/picture-check.py <date> <slug> --sheet <scratchpad>/picture.png` compares the picture and dialogue tracks of
+`timeline.otio` and lists the shots where they come from different moments. A listed shot is only a problem if someone in it seems to be talking, so
+look at the sheet: scenery, a wave or someone listening is fine. Pictures laid over the render later (photos, artwork) aren't in the timeline.
+
 ## Checks every render gets
 
-1. **Words:** transcribe the output (`ffmpeg -i out.mp4 -ac 1 -ar 16000 x.wav; whisper-cli -m MODEL -f x.wav -l en -nt -np`).
+1. **Words:** run `join-check.py` first and settle its flags. Then transcribe the output (`ffmpeg -i out.mp4 -ac 1 -ar 16000 x.wav; whisper-cli -m MODEL -f x.wav -l en -nt -np`).
    Every word must be whole. A clipped word is the first thing a creator notices.
    **Also read the whole-clip transcript in context**, not only padded slices of each join: on 08 the
    "heavier"→"so" join (with "okay?" cut) passed as a slice but the whole clip heard "way heavy". A word
@@ -327,7 +349,7 @@ to ~0.1 s late (harmless). A start after a soft consonant can land late ("for" w
 2. **Repeated frames:** `frame-check.py` should report none, except the holds make-select.sh notes over a
    dropped-frame gap in the source (the source freezes there too). To check a *source* stretch, the scan needs
    `-fps_mode passthrough`, or it gives false zeros.
-3. **Lip sync:** `sync-segments.py` on the 16:9 render. Expect 0–10 ms (picture slightly ahead, growing
+3. **Lip sync:** `picture-check.py` first, for shots that were never in sync. Then `sync-segments.py` on the 16:9 render. Expect 0–10 ms (picture slightly ahead, growing
    ~1 ms per second through a segment); over 20 ms means something is wrong. sync-check.py places source
    frames by their real timestamps since 2026-12-13; before that it counted k/30 from the seek point and read
    up to a frame high, which is where the "steady +33 ms" readings on clips 01 and 02 came from.

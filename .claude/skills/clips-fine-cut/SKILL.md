@@ -30,6 +30,8 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 
 ## Exact cut points
 - `tools/words.py` around every join. Out point = the end of the last word kept; in point = the start of the first.
+- **Then run `tools/join-check.py`** on every cut, and settle each flag before anyone sees the render (README, "Join check"). Trimmed ums, stutters and
+  cuts inside a sentence are where it finds the most.
 - Listen to in points that start on "f", "s", "th" or "h": they can be placed up to 0.1 s late.
 - Check every out point with a 10–20 ms dB profile, not just whisper: a transcript can read whole with the tail gone. Check in points for the
   tail of the word before: whisper won't hear 0.1 s of it, viewers do. Start on the next word's own onset (the hiss of an "s" shows in a 4 kHz high-pass profile).
@@ -39,7 +41,8 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 - A shot must not open on a flash or a washed-out face.
 
 ## B-roll and cutaways
-- **Never show a speaker's face under narration from another moment.** Check it on the vertical, across every B-roll shot.
+- **Never show a speaker's face under narration from another moment.** `tools/picture-check.py <date> <slug> --sheet <file>` lists every shot to look at
+  (README, "Picture check"). If someone in it seems to be talking, replace the shot. Nothing better in the footage? Tell the producer.
 - **Narration over continuous video.** Off camera, splice the voice but lay it over one unbroken shot: first piece `A-B@V`, the rest
   `A-B@+`. Pick a stretch the vertical crop can follow with one pan.
 - **Cut away to what's being talked about, on the key word**, ideally with something happening in it. The action completes
@@ -57,8 +60,8 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 1. `tools/timeline.py from-ranges <date> <slug> "<ranges>" wide`, then
    `tools/timeline.py render <project>/work/<slug>/timeline.otio tight-16x9 --wide --why "..."` (README, "Timelines"). The timeline is
    the edit from here on: word swaps, room tone and extra audio layers go into it, never onto a rendered file. Log every command in edit.txt.
-2. Transcribe the render and compare it with the script, word for word.
-3. `tools/frame-check.py`: no repeated frames. `tools/sync-segments.py`: on-camera segments within about a frame; re-measure low-confidence readings.
+2. `tools/join-check.py`: every flag fixed or explained. Then transcribe the render and compare it with the script, word for word.
+3. `tools/picture-check.py`: nobody seems to be talking in any shot it lists. `tools/frame-check.py`: no repeated frames. `tools/sync-segments.py`: on-camera segments within about a frame; re-measure low-confidence readings.
 4. A contact sheet across each cutaway.
 5. Hand to clips-vertical with the ranges and a note per segment of who or what is in frame and where it moves. Then
    straight on to polish: the creator sees the finished vertical.
