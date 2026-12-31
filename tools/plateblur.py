@@ -15,6 +15,7 @@ Usage (the normal way: everything in SOURCE time, i.e. stream time, as in make-s
          and crop sits on every output frame, so the blur lands wherever that picture is in the cut:
          a re-edit that moves, shortens or reuses a shot needs no new numbers (a shot used twice is
          blurred both times; a shot cut out is simply not blurred), and the crop pan comes from the map.
+         On a stacked shot (timeline.py crop) it blurs in every pane that shows the spot, and never spills into the next pane.
 
 Why source time: times on a render's own timeline go stale at the first re-cut, one frame at a time.
 
@@ -27,7 +28,7 @@ Re-encodes the video once (x264 crf 17) and copies the audio. Any re-render drop
 command again on the new render with its new map. Check the result frame by frame around the plate (a
 5-8 fps sheet) before use.
 """
-import sys, os, subprocess
+import sys, os, json, subprocess
 sys.path.insert(0, os.path.dirname(__file__)); from _common import secs
 
 def parse(s, n, timecols):
@@ -56,11 +57,13 @@ def interp(K, t, i):
         if a[0] <= t <= b[0]: return a[i] + (b[i] - a[i]) * (t - a[0]) / (b[0] - a[0])
 
 def blur_graph(placements, W, H):
-    """placements: (enable_from, enable_to, w, h, r, cx_expr, cy_expr) in output pixels / render time."""
+    """placements: (enable_from, enable_to, w, h, r, cx_expr, cy_expr[, top, bottom]) in output pixels / render time.
+    top/bottom: the pane the box must stay inside."""
     f = ["[0:v]split=" + str(len(placements) + 1) + "[base]" + "".join(f"[c{j}]" for j in range(len(placements))) + ";"]
     prev = "base"
-    for j, (a, b, bw, bh, rr, CX, CY) in enumerate(placements):
-        xc = f"max(0,min({W-bw},({CX}-{bw/2})))"; yc = f"max(0,min({H-bh},({CY}-{bh/2})))"
+    for j, (a, b, bw, bh, rr, CX, CY, *pane) in enumerate(placements):
+        top, bot = pane or (0, H)
+        xc = f"max(0,min({W-bw},({CX}-{bw/2})))"; yc = f"max({top},min({bot-bh},({CY}-{bh/2})))"
         rr = min(max(2, rr), bw // 2 - 1, bh // 2 - 1)
         f.append(f"[c{j}]crop={bw}:{bh}:'{xc}':'{yc}',boxblur=lr={rr}:lp=3:cr={max(1,rr//2)}:cp=3[b{j}];")
         f.append(f"[{prev}][b{j}]overlay=x='{xc}':y='{yc}':enable='between(t,{a:.6f},{b:.6f})'[o{j}];")
@@ -78,12 +81,15 @@ def legacy(K, B, mode, args):
             for a, b, w, h, r in B], W, H
 
 def from_source(K, B, mapfile):
-    rows = []
+    rows, stacks = [], {}
     for line in open(mapfile):
+        if line.startswith("# stack\t"): _, seg, js = line.split("\t", 2); stacks[int(seg)] = json.loads(js); continue
         if line.startswith("#") or not line.strip(): continue
         fr, rt, seg, st, cx = line.split("\t")
         rows.append((int(fr), float(rt), int(seg), float(st), float(cx)))
-    wide = rows[0][4] < 0
+    wide = rows[0][4] == -1
+    first = {}
+    for rw in rows: first.setdefault(rw[2], rw[0])
     s, W, H = (1.0, 1920, 1080) if wide else (1080/608, 1080, 1920)
     half = 0.5/30
     out = []
@@ -96,7 +102,26 @@ def from_source(K, B, mapfile):
             if ok and cur and row[2] == cur[-1][2] and row[0] == cur[-1][0] + 1: cur.append(row)
             elif ok: cur = [row]; runs.append(cur)
             else: cur = None
-        for run in runs:
+        for run in [r for r in runs if r[0][2] in stacks]:
+            top = 0
+            for p in stacks[run[0][2]]:
+                ps, (_, x0), (t1, x1) = 1080 / p["w"], *p["x"]
+                left = lambda rw: x0 + (x1 - x0) * (rw[0] - first[rw[2]]) / 30 / t1
+                pos = lambda rw: (interp(K, rw[3], 1) - left(rw), interp(K, rw[3], 2) - p["y"])
+                part = []
+                for rw in run + [None]:                   # the stretches where the box touches this pane
+                    if rw:
+                        cx, cy = pos(rw)
+                        if -w/2 < cx < p["w"] + w/2 and -h/2 < cy < p["sh"] + h/2: part.append(rw); continue
+                    if part:
+                        kx = [(q[1], pos(q)[0] * ps, top + pos(q)[1] * ps) for q in part]
+                        kx = [q for i, q in enumerate(kx) if i in (0, len(kx) - 1) or any(
+                              abs((kx[i+1][c] - q[c]) - (q[c] - kx[i-1][c])) > 0.01 for c in (1, 2))]     # only where it changes speed
+                        out.append((part[0][1] - half/2, part[-1][1] + half/2, min(int(w*ps)//2*2, 1080), min(int(h*ps)//2*2, p["h"]),
+                                    int(r*ps), pw(kx, 1), pw(kx, 2), top, top + p["h"]))
+                        part = []
+                top += p["h"]
+        for run in [r for r in runs if r[0][2] not in stacks]:
             # keyframes in render time: the run's ends, each source keyframe inside it, and every frame where
             # the source steps unevenly (a held frame), so position and crop follow the picture exactly
             pts = [run[0], run[-1]] + [rw for rw in run if any(abs(rw[3] - k[0]) < 0.5/30 for k in K)]

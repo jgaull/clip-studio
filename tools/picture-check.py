@@ -23,7 +23,7 @@ def pieces(track):
         d = c.source_range.duration.to_seconds()
         if isinstance(c, otio.schema.Clip):
             crop = next((m["crop"] for m in [c.metadata, *c.metadata.values()] if hasattr(m, "get") and m.get("crop")), None)
-            out.append((at, at + d, c.source_range.start_time.to_seconds(), crop["x"] if crop else None))
+            out.append((at, at + d, c.source_range.start_time.to_seconds(), crop["x"] if crop and "x" in crop else None))      # a stacked shot is drawn wide
         at += d
     return out
 

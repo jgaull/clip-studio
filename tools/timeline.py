@@ -11,6 +11,10 @@ Spec: tools/README.md "Timelines (.otio)".
       significant digits), to rebuild an old render exactly; check with a frame-map diff.
   tools/timeline.py crop <file.otio> "<x0>x1;x0>x1;...>"
       Sets each V1 clip's crop pan (one entry per V1 clip in order, the last repeats), as make-select.sh's crop.
+      An entry can also be a STACK, parts of the picture one above the other (a game and the player's camera):
+        "stack 900:1405,600,515|300,20,900"   panes top to bottom, each  height:x,y,width
+      height is the pane's height in the 1080x1920 video (the last one takes what's left); x,y,width is the part of the
+      1920x1080 source it shows. Its source height follows from those, so nothing is ever stretched. x can pan: 300>420.
   tools/timeline.py swap <file.otio> <cut_in> <cut_out> <with_in> <with_out> [--xfade 0.004]
                     [--gain 1] [--roomtone <from>] [--label text]
       Word swap on A1: cut cut_in..cut_out (stream time) out of the A1 clip that holds it and put
@@ -165,11 +169,49 @@ def from_ranges(date, slug, ranges, crop, out=None, legacy=False):
         if pad > 1e-7: A.append(otio.schema.Gap(source_range=otio.opentime.TimeRange(RT(0), RT(pad))))
     return tl
 
+OUT_W, OUT_H = 1080, 1920
+def parse_stack(spec, span):
+    """"stack H:x,y,w|...|x,y,w" -> panes [{"h": out height, "x": [[0,x0],[span,x1]], "y", "w", "sh": source height}]"""
+    panes, left = [], OUT_H
+    parts = spec.strip()[len("stack"):].split("|")
+    for i, p in enumerate(parts):
+        try:
+            hs, rect = p.split(":") if ":" in p else ("", p)
+            x, y, w = rect.split(",")
+            x0, x1 = (float(v) for v in (x.split(">") * 2)[:2])
+            y, w = int(y), int(w)
+            h = int(hs) if hs.strip() else left if i == len(parts) - 1 else None
+        except ValueError: sys.exit(f"stack pane {i + 1}: expected height:x,y,width, got {p.strip()!r}")
+        if h is None: sys.exit(f"stack pane {i + 1}: only the last pane can leave out its height")
+        if h < 2 or h % 2 or w < 2: sys.exit(f"stack pane {i + 1}: the height must be even, and both sizes at least 2 (height {h}, width {w})")
+        sh = round(w * h / OUT_W); left -= h
+        if min(x0, x1) < 0 or max(x0, x1) + w > 1920 or y < 0 or y + sh > 1080:
+            sys.exit(f"stack pane {i + 1}: shows x {num(min(x0, x1))}-{num(max(x0, x1) + w)}, y {y}-{y + sh}, which is outside the 1920x1080 picture")
+        panes.append({"h": h, "x": [[0.0, num(x0)], [span, num(x1)]], "y": y, "w": w, "sh": sh})
+    if left: sys.exit(f"stack heights add up to {OUT_H - left}, not {OUT_H}")
+    return panes
+
+def stack_graph(panes, k):
+    """the filter that turns one 16:9 clip into its stacked panes; same sub-pixel pan as a plain crop"""
+    f = f"format=yuv444p,split={len(panes)}" + "".join(f"[s{k}_{j}]" for j in range(len(panes))) + ";"
+    for j, p in enumerate(panes):
+        (_, x0), (t1, x1) = p["x"]; w, sh, y = int(p["w"]), int(p["sh"]), int(p["y"])
+        if x0 == x1 and float(x0) == int(x0): cut = f"crop={w}:{sh}:{int(x0)}:{y}"
+        else:
+            L = int(min(x0, x1)); ww = min(w + math.ceil(max(x0, x1)) - L + 2, 1920); L = min(L, 1920 - ww)
+            dx = f"({num(x0)}-{L})+({num(x1)}-{num(x0)})*in/30/{f6(t1)}"
+            cut = (f"crop={ww}:{sh}:{L}:{y},perspective=x0='{dx}':y0=0:x1='{dx}+{ww}':y1=0:x2='{dx}':y2=H:"
+                   f"x3='{dx}+{ww}':y3=H:interpolation=cubic:eval=frame,crop={w}:{sh}:0:0")
+        f += f"[s{k}_{j}]{cut},scale={OUT_W}:{int(p['h'])}:flags=lanczos,setsar=1[p{k}_{j}];"
+    f += "".join(f"[p{k}_{j}]" for j in range(len(panes)))
+    return f + (f"vstack=inputs={len(panes)}," if len(panes) > 1 else "") + "format=yuv420p,setsar=1"
+
 def set_crop(vc, spec):
     """segment-relative pan, like keyframes on a clip in an editor: "x0>x1" puts x0 on the clip's first frame and
     reaches x1 at pan_span (make-select.sh's d) or else at the clip's end."""
-    x0, x1 = (float(v) for v in (spec.split(">") * 2)[:2])   # "600" = "600>600", as in make-select.sh
     m = md(vc); span = m.get("pan_span", sec(vc.source_range.duration))
+    if spec.strip().startswith("stack"): m["crop"] = {"stack": parse_stack(spec, span)}; return
+    x0, x1 = (float(v) for v in (spec.split(">") * 2)[:2])   # "600" = "600>600", as in make-select.sh
     m["crop"] = {"x": [[0.0, num(x0)], [span, num(x1)]]}
 
 def set_crops(otio_path, spec):
@@ -213,6 +255,7 @@ def items(trk):
 def pan_x(c, i, wide):
     """crop left edge on real frame i of V clip c, as make-select.sh: x0+(x1-x0)*i/30/d"""
     if wide or "crop" not in c.metadata.get(NS, {}): return -1.0
+    if "stack" in c.metadata[NS]["crop"]: return -2.0
     k = c.metadata[NS]["crop"]["x"]
     (t0, x0), (t1, x1) = k[0], k[-1]
     if len(k) > 2:  # piecewise: find the segment holding t = i/30
@@ -345,7 +388,7 @@ def render(otio_path, kind, wide=False, out=None, why=""):
     clipdir = os.path.dirname(os.path.abspath(otio_path))
     file = out or os.path.join(clipdir, f"{kind}.mp4")
     mapf = os.path.splitext(file)[0] + ".map.tsv"
-    inputs, filt, cat, rows, gf, n = [], "", "", [], 0, 0
+    inputs, filt, cat, rows, gf, n, stacks = [], "", "", [], 0, 0, []
     for k, (typ, c, pos, dur, _, _) in enumerate(items(V)):
         nf = int(round(dur * FPS))
         if typ == "gap" or not c.enabled:
@@ -365,6 +408,9 @@ def render(otio_path, kind, wide=False, out=None, why=""):
         if wide: vf = "scale=1920:1080,setsar=1"
         else:
             if not cm: sys.exit(f"V1 clip {n} has no crop; render --wide or add one")
+        if not wide and "stack" in cm:
+            panes = plain(cm["stack"]); vf = stack_graph(panes, k); stacks.append((n, panes))
+        elif not wide:
             ks = cm["x"]
             for _, x in ks:
                 if not 0 <= x <= 1312: sys.exit(f"crop x {x} out of range 0-1312")
@@ -399,6 +445,7 @@ def render(otio_path, kind, wide=False, out=None, why=""):
                     "-ar", "48000", "-movflags", "+faststart", file], check=True)
     with open(mapf, "w") as f:
         f.write("# frame\trender_t\tsegment\tsource_t (picture, stream time in s)\tcrop_x (-1 = wide)\n")
+        for sn, panes in stacks: f.write(f"# stack\t{sn}\t{json.dumps(panes)}\n")    # crop_x is -2 on these segments
         for fr, seg, t, x in rows: f.write(f"{fr}\t{fr / 30:.6f}\t{seg}\t{t:.6f}\t{x:.3f}\n")
     if not out:
         with open(os.path.join(clipdir, "edit.txt"), "a") as f:

@@ -228,6 +228,11 @@ tools/timeline.py render <timeline.otio> <kind> [--wide] [--why "..."]          
 - Edit by changing the ranges and converting again (`from-ranges` overwrites `timeline.otio`, so redo any
   `crop`/`swap` steps after it; they're logged in edit.txt), or with a short Python edit through
   `opentimelineio` for anything the commands don't cover. Log every command in edit.txt.
+- **Stacked shots** (2026-12-31), for a game or a screen with a camera box. In `crop`, any entry can be `stack <pane>|<pane>|...`, top to bottom, each `height:x,y,width`:
+  `"stack 960:1405,592,515|460,0,940;656"` stacks shot 1 and crops shot 2 as usual. `height` is in the 1080x1920 video, must be even, and can be left out of the last pane, which takes the rest.
+  `x,y,width` is the source rectangle's corner and width; its height is worked out, so nothing is stretched. `x` can pan (`300>420`), smoothly, like a plain crop. Wrong sizes stop with a message.
+  Stored as `crop: {"stack": [{h, x, y, w, sh}]}`. In the map those shots have crop_x -2 and a `# stack` line with the panes; plateblur.py reads it and blurs in every pane that shows the
+  spot. `--wide` ignores stacks. `make-select.sh` can't draw them. picture-check.py shows a stacked shot in 16:9.
 - `render` writes `<kind>.map.tsv` exactly as make-select.sh does, so `plateblur.py … src <kind>.map.tsv`
   works unchanged. `--out <file>` renders elsewhere (the scratchpad) without logging.
 - `swap` (word swap inside running speech): cut points from a 2 ms level profile, not words.py (see "Word
