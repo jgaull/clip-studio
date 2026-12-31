@@ -118,6 +118,8 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
    ending, and what a stranger needs to know. If you can't tell it in one sentence, neither can the cut.
 3a. **Rough cut.** A 16:9 cut of what's said, with planned picture roughed in and unrecorded pickups as silent
    placeholders (`VO: ...`). B-roll only where it helps tell the story, no vertical or blur, but technically clean: it passes the technical check like any other cut.
+   **It shows the story's beats:** shots end where the speaker moves on, not where the last word stops (clips-rough-cut, "Cut on the beat"). The writer says what counts as
+   one beat. Some joins can't sit on a beat, and the editor says which; that isn't something to check off.
    **🛑 The creator reviews the story and pickup wording.** Story
    notes go to the writer (the script changes first), cutting notes to the editor.
    If two ways of telling it are both strong and you can't choose, put both on the page, with no pitch for either. Only then: every extra version costs a render and the creator's time.

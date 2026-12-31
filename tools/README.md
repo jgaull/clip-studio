@@ -84,6 +84,7 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `ingest-sd.command <date> "<title>"` | Ingests a stream recorder's `.ts` from its SD card (`sd_recording` in machine.json): finds and joins encoder runs, remux from the card, backup, audio.wav, transcript. |
 | `ingest-nas.command <date>` | Ingests a `.ts` from the backup folder in one read: encoder runs and remux straight to `raw/*.mp4`, so it needs only one recording's space. Don't change networks during it. |
 | `process-stream.command <date>` | Older route from the backup folder: copies the file here first, then remuxes and transcribes. |
+| `beats.py <date> <start> <end> [--all]` | The beats in a stretch: where each phrase ends and what happens next (next words, smile, head turn, eyes, a look away), with the first beat after each phrase as the place to cut. See "Beats". |
 | `timeline.py from-ranges/crop/swap/render/show` | The clip's edit as an OpenTimelineIO timeline (`work/NN-slug/timeline.otio`), with real tracks: V1 picture, A1 dialogue, A2+ patches and room tone. Converts a make-select.sh ranges string, sets crop pans, swaps a word on A1, renders `<kind>.mp4` + map as make-select.sh does, with the joins' sound filled. Use it for every cut that has a join. See "Timelines (.otio)". |
 | `make-select.sh <date> <NN-slug> <ranges> <crop> "<why>" [kind]` | The export engine. Writes `work/NN-slug/<kind>.mp4` (`select`, `final`, or an intermediate like `tight-16x9`) and appends to `edit.txt`. |
 | `phrases.py <date> <start> <dur> [min_gap]` | Phrase map: each phrase transcribed from its own audio, with the gaps between them. Use it to plan the cut. |
@@ -322,6 +323,34 @@ to ~0.1 s late (harmless). A start after a soft consonant can land late ("for" w
 - Don't name a script in tools/ `profile.py`: it shadows Python's own module and breaks transformers' import.
 - If someone said a number differently from how it's spelled ("seven twenty"), those words align loosely and may
   print `?`; the words around them are still right.
+
+## Beats (beats.py, face-scan.swift)
+
+**Cut where the speaker moves on, not where the transcript says the last word stopped.** A phrase ends; then something starts: the next
+words, a smile coming or going, the head turning, the eyes leaving the camera, a laugh. That first sign of the next moment is the beat, and it's where a cut feels right
+(clips-rough-cut, "Cut on the beat").
+
+`tools/beats.py <date> <start> <end>` lists, for every pause of 0.2 s or more between words, what happens in order, how long after the last word, and which is the
+**first beat**, with the cut point (two frames before the next words, one before an opening mouth, never before the end of the last word). `--all` adds everything the
+picture does while words are being said.
+
+- **Words** come from words.py (`measure()`), so the same limits apply: a minute at most, and whisper leaves out fillers ("you know", "like"), which then
+  can't show as the next words. The pause is flagged as holding sound instead.
+- **Picture** is the biggest face in every frame, 30 times a second, from macOS's built-in Vision (face-scan.swift, compiled on first use into `tools/.build/`): the
+  gap between the lips, the mouth's width, the head's angles and where the face sits, the eyes' height, and how dark the eye area is against the cheeks.
+- **Mouth and smile changes in the first 0.15 s after a word are ignored** as the word itself: the lips are still moving. A head turn or a look away that starts
+  during the last word counts, and the cut goes at the word's end.
+- **Eyes** are listed only where they show: an eye area darker than 0.62 of the cheeks is read as dark glasses (0.45 and 0.55 on two pairs, 0.71 on bare eyes).
+  Looked at by eye, the "eyes close or drop" lines were a squint in a laugh and two looks down, not blinks: a quick blink is 3 frames or fewer on a small face.
+- **Sounds in a pause are flagged, not named.** A chuckle or a breath can be the beat. Telling them apart and timing them isn't built (sounds.py scores 0.48 s steps, too coarse).
+- **It's a list of candidates.** A talking mouth changes shape all the time, so smile lines during speech are loose. Look at the frames around the beat you'd cut on.
+
+Tested 2026-12-30 against a creator's own marks: 27 key presses over two passes on a 58 s talking stretch, hitting a key wherever a cut felt right. They marked the
+same 12 pauses both times, a median of 6 frames apart. The tool's cut was within 0.2 s of 13 of the 27 marks, and one of its listed beats was within 0.2 s of 17. The misses:
+- **A reaction that belongs to the line** (2 marks): a smile started 0.4 s after the line, and the creator cut where it ended, 1.6 s after. The first beat was the wrong one; the second was right.
+- **A held look with nothing changing** (4 marks): they cut 0.4–1.6 s into a long pause on rhythm alone, and nothing in the picture or sound moved there. The tool can only offer the next words.
+- **The camera wasn't on the speaker** (2 marks): there's no face to measure, so it's words only.
+The first beat is the place to cut most of the time, not every time, and not every join can sit on one.
 
 ## Technical check
 

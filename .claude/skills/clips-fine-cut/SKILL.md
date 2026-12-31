@@ -23,13 +23,15 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 
 ## Pacing
 - **Cut thinking pauses, keep comedic beats.** Cut pauses that drag, about 0.5 s or more. On moving footage every cut is a visible jump, so natural 0.4–0.5 s beats stay.
-- **Joins** of about 0.3–0.36 s, matched to the speaker's natural pauses. Leave 0.15–0.2 s or more after a phrase's last word.
+- **The rough cut put each join on its beat** (clips-rough-cut, "Cut on the beat"). Keep those, and place any join you add or move the same way, with `tools/beats.py`.
+- **Where there's no beat to cut on**, use the numbers: joins of about 0.3–0.36 s, matched to the speaker's natural pauses, with 0.15–0.2 s or more after a phrase's last word.
 - Name the beats and time each join to its beat. A punchline shouldn't wait; a deadpan button can have about 0.6 s.
 - No held pause after the hook: go straight on. Explainer beats get about 0.45–0.6 s between them.
 - Keep the speaker's laugh after a punchline (`[laugh]` lines, or `tools/.venv/bin/python tools/sounds.py find <date> laugh`).
 
 ## Exact cut points
-- `tools/words.py` around every join. Out point = the end of the last word kept; in point = the start of the first.
+- `tools/words.py` around every join. The out point is on the beat: never before the end of the last word kept, and at least two frames before the next word.
+  With no beat to cut on, it's the end of the last word kept plus the air in "Pacing". The in point is the start of the first word kept.
 - **Then run `tools/join-check.py`** on every cut, and settle each flag before anyone sees the render (README, "Join check"). Trimmed ums, stutters and
   cuts inside a sentence are where it finds the most.
 - Listen to in points that start on "f", "s", "th" or "h": they can be placed up to 0.1 s late.

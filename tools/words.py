@@ -52,9 +52,9 @@ def edges(words, lo, hi, hold=3):
         out.append([w, s2, max(e2, s2)])
     return out
 
-if __name__ == "__main__":
-    if len(sys.argv) != 4: sys.exit(__doc__)
-    date, S, E = sys.argv[1], secs(sys.argv[2]), secs(sys.argv[3])
+def measure(date, S, E):
+    """The words of a stretch with their real edges, for this tool and others (beats.py):
+    {words: [[word, start, end], ...] in seconds from S (None where not placed), text, note, lo, floor}."""
     if not os.path.exists(VPY):
         sys.exit("tools/.venv-align is missing; set it up as in tools/README.md (\"Word timing\").")
     tmp = tempfile.mkdtemp(prefix="clip-words-"); C = os.path.join(tmp, "c.wav")
@@ -70,11 +70,21 @@ if __name__ == "__main__":
     r = subprocess.run([VPY, os.path.join(TOOLS, "align.py"), C, text], capture_output=True, text=True, env=env)
     if r.returncode: sys.exit("align.py failed:\n" + r.stderr[-2000:])
     lo, hi = bands(C); words = edges(json.loads(r.stdout), lo, hi)
-    floor = sorted(lo)[len(lo) // 10]
+    return {"words": words, "text": text, "note": note, "lo": lo, "floor": sorted(lo)[len(lo) // 10]}
+
+def gap_sound(lo, floor, a, b):
+    """Seconds of sound in a gap between words that isn't silent: a "beep beep", "um", "ooh" or laugh the transcriber left out.
+    0 if the gap is quiet or too short to matter."""
+    g = lo[int(a * 100):int(b * 100)]; loud = sum(v > floor + 14 for v in g) / 100
+    return loud if b - a >= 0.3 and loud >= 0.2 else 0
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4: sys.exit(__doc__)
+    date, S, E = sys.argv[1], secs(sys.argv[2]), secs(sys.argv[3])
+    m = measure(date, S, E); words, text, note, lo, floor = m["words"], m["text"], m["note"], m["lo"], m["floor"]
     def sound(a, b):
-        """flag a gap that isn't silent: a "beep beep", "um", "ooh" or laugh the transcriber left out"""
-        g = lo[int(a * 100):int(b * 100)]; loud = sum(v > floor + 14 for v in g) / 100
-        return f"   << {loud:.1f} s of SOUND here, not words: listen (beep? um? laugh?)" if b - a >= 0.3 and loud >= 0.2 else ""
+        loud = gap_sound(lo, floor, a, b)
+        return f"   << {loud:.1f} s of SOUND here, not words: listen (beep? um? laugh?)" if loud else ""
     said = []
     try:
         for l in open(os.path.join(work_dir(date), "transcript.txt")):

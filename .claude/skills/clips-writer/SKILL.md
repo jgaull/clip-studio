@@ -61,6 +61,9 @@ how-to · ~60 s · pickups: 1
 - **One line per beat**: a role tag, the words, the status and time. Quote the real line once found. Before that, the intent in brackets: `[why timing matters]`.
 - `✓` covered, `~` close, `✗` missing, `PICKUP` with the exact sentence and where it's said.
 - At most three notes. Alternate takes and reasoning go in `coverage.md`.
+- **A line is a beat.** The editor ends each shot where the speaker moves on (clips-rough-cut, "Cut on the beat"), and you decide what counts as one beat:
+  two phrases that are one thought go on one line, so nobody cuts between them. Where a laugh, a look or a pause belongs to the line, say so
+  (`[keep the laugh]`), and it stays.
 - Version it and keep it current: if the cut changes the story, the script changes too.
 
 ## Length
@@ -91,6 +94,8 @@ before the creator first sees it, and again on the fine cut. A writer who didn't
 
 1. **Check the cut against the story card.** Is anything a stranger needs missing? Add it first, as briefly as you can. Then start removing.
 2. **List every shot** with one phrase: what does the viewer learn or feel here that they didn't a moment ago? No phrase, no shot.
+   **Watch where each shot ends.** It should end as the speaker moves on, not as the last word stops. Name any shot that feels clipped or held too long, any
+   cut that splits one beat in two, and any reaction that was cut off. Some joins can't sit on a beat, because the story needed a line the speaker ran straight through; the editor lists those.
 3. **Find the doubles:** a line said twice, a point made in two ways, two shots doing the same job (three reactions in a row), a caption repeating
    another caption, a "yeah" that only agrees.
 4. **Find the detours:** true and interesting, but not on the card. Reasons, side plans and second examples usually go.
