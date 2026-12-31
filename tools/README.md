@@ -98,7 +98,9 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `frame-check.py <clip.mp4>` | Lists repeated (frozen) frames. A finished cut should list none. |
 | `motion-scan.py <date> <start> <dur> <w:h:x:y>` | Finds moments when something moves through one part of the frame (B-roll hunting). |
 | `normalize-audio.py <clip.mp4> [target_db] [--dry-run]` | Peak-normalizes to 0 dB like Premiere, reports where the peak is, encodes the audio once, copies the video. See clips-audio. |
-| `subtitles.py draft/burn` | Drafts captions from a clip's audio, then burns them in the brand's style (uses fonts in `brands/<brand>/fonts/`, stops if the font is missing; needs libass, which the default ffmpeg has). See clips-subtitles. |
+| `isolate-voice.py measure/make <clip>` | How far a voice stands above the background, and the fix when it's under 10 dB: macOS voice isolation, with the original kept quietly underneath. Local. Run with `tools/.venv-align/bin/python`. See clips-audio. |
+| `mumble.py <date or file> <start> <end> [--names "..."]` | One unclear moment, transcribed six ways, then it stops: what most tries agree on, both readings if they split, or UNCLEAR, plus a sound file to listen to. For names, handles and on-screen lines only. Run with `tools/.venv-align/bin/python`. |
+| `subtitles.py draft/burn` | Drafts captions from a clip's audio, then burns them in the brand's style, optionally a few words at a time with a box on the word being spoken (`words_per_caption`, `highlight`) (uses fonts in `brands/<brand>/fonts/`, stops if the font is missing; needs libass, which the default ffmpeg has). See clips-subtitles. |
 | `review-page.py <out_dir> ...` | Builds the review page: web copies of the videos, the page, and the line spoken at every moment, so each note names its line. |
 | `contact-sheet.sh <video> <out.jpg> <cols> <vf> <w> <h> <t...>` | Tiles frames with a red thirds grid. For framing checks, B-roll hunting and picture quality. |
 | `plateblur.py <in> <out> "<track>" "<boxes>" src <map.tsv>` | For children's faces, and anything the creator specifically asks to blur; never licence plates or adults by default. Blurs with a hand-tracked box blur. Track and boxes are in **source (stream) time** and 16:9 source pixels; the render's `<kind>.map.tsv` (written by make-select.sh) places them on whatever frames show that picture, through the crop. A separate pass after make-select.sh: video re-encoded once, audio copied. Record the exact command in edit.txt; after a re-cut, re-run it unchanged with the new render's map. (Legacy `wide`/`vert` modes take render time: only for commands logged before 2026-12-16.) |
@@ -351,6 +353,13 @@ same 12 pauses both times, a median of 6 frames apart. The tool's cut was within
 - **A held look with nothing changing** (4 marks): they cut 0.4–1.6 s into a long pause on rhythm alone, and nothing in the picture or sound moved there. The tool can only offer the next words.
 - **The camera wasn't on the speaker** (2 marks): there's no face to measure, so it's words only.
 The first beat is the place to cut most of the time, not every time, and not every join can sit on one.
+
+## Don't overload the computer
+
+- **Transcribe with `tools/whisper-limited.py`**, never `whisper-cli` directly. Same arguments; 4 run at once on the whole computer, up to 15 more wait, and anything past that is refused. The tools already use it.
+- **Never name a shell function after a command it uses.** `tr(){ whisper-cli ... | tr '\n' ' '; }` calls itself forever: on 2026-12-30 that started 68 transcriptions in a few minutes and
+  froze the computer. Prefix helper names (`my_tr`).
+- Before starting a batch: `pgrep -l "whisper|ffmpeg"` should print next to nothing, and the `uptime` load should be under the number of cores.
 
 ## Technical check
 

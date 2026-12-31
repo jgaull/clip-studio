@@ -1,6 +1,6 @@
 ---
 name: clips-audio
-description: "Audio pass for a finished clip. Peak-normalize to 0 dB (like Premiere Pro's \"Normalize Max Peak to 0 dB\"), after checking the peak is the speaker's voice and not wind or a bump. Use on final.mp4 after clips-vertical, before or after clips-subtitles."
+description: "Audio pass for a finished clip. Peak-normalize to 0 dB (like Premiere Pro's \"Normalize Max Peak to 0 dB\"), after checking the voice is clear of the background (isolating it if not) and the peak is the speaker's voice and not wind or a bump. Use on final.mp4 after clips-vertical, before or after clips-subtitles."
 ---
 
 # Audio
@@ -13,6 +13,17 @@ from this file, follow them. Technical details are in `tools/README.md`.
 
 The single loudest sample in the clip is raised (or lowered) to 0 dBFS, and the whole track moves by that same gain. This is not
 loudness normalization (LUFS) and not compression.
+
+## First: is the voice clear?
+
+On every fine cut, before normalizing: `tools/.venv-align/bin/python tools/isolate-voice.py measure <clip>`.
+- **10 dB or more over the background:** fine.
+- **Under 10:** the viewer has to work to hear it. Isolate the voice from the clean render: `isolate-voice.py make <in> <out>`. It keeps the original sound 11 dB under the voice, because a voice with nothing
+  behind it sounds fake. Measure again, and tell the creator in one line, so they listen for a processed voice.
+- **Music or noise that is the point of the clip** (someone singing, a joke about the noise) can stay loud. Check the lines around it: `measure <clip> <start> <end>`.
+- Where nobody talks and the place matters, bring the original back up a few dB.
+
+(Measured 2026-12-31 on 24 approved clips: 20 were at +11 to +28; the other four were at +1.7 to +7.9. A clip the creator called hard to hear was at +4.5, and +16.7 once fixed.)
 
 ## Steps
 

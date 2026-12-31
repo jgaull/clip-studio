@@ -28,17 +28,31 @@ MAIN CHARACTER  the person whose problem this is, not always the one with the ca
 WANTS           what they're after
 IN THE WAY      what stops them
 TURN            what changes, and the moment it happens (small is fine: someone gets encouraged)
-ENDS ON         the line or face that pays it off
+ENDING          how it's settled, and the last thing we see or hear ("How does it end?", below)
 VIEWER NEEDS    who they are, what they do or made, how these people know each other, where we are
 NOT ABOUT       good material that belongs to another story
 ```
 
-- **Fill it from the footage.** If TURN or ENDS ON is empty, there's no clip yet: tell the producer now, not after a cut.
+- **Fill it from the footage.** If TURN or ENDING is empty, there's no clip yet: tell the producer now, not after a cut.
 - **VIEWER NEEDS is a checklist.** Each item gets a beat, a picture or a caption in the first script. Find out names, handles and how
   they met now. Missing introductions are the most common reason a cut comes back.
-- **Jokes** use SETUP, THE ASSUMPTION, THE PUNCH and VIEWER NEEDS. **How-tos** use QUESTION, ANSWER, WHY BELIEVE IT and VIEWER NEEDS.
+- **Jokes** use SETUP, THE ASSUMPTION, THE PUNCH, ENDING and VIEWER NEEDS. **How-tos** use QUESTION, ANSWER, WHY BELIEVE IT, ENDING and VIEWER NEEDS.
 - **Every beat serves the card.** A beautiful line that serves NOT ABOUT stays out.
 - If a note changes any line of the card, rewrite the card first, then the whole script. Don't patch the old one.
+
+## How does it end?
+
+Answer this for every clip before you write the beats. The hook opens a question; the ending settles it, and then the clip stops.
+
+- **A joke** ends on the punchline, or on the reaction that tops it.
+- **A story** ends when the conflict is settled: they get it, they don't, or something changes. In a short that can be the climax itself, if it answers the question. If it doesn't, add
+  one line or look that shows how things turned out (the denouement), no more.
+- **A how-to, a place or an invite** ends on the answer or the closer: what the viewer now knows or can go and do.
+
+Then choose the last thing we see and hear. It can be a line, a face, a sound, a card or a hard cut, whatever lands it hardest. Offer the producer a stronger one if the footage supports it.
+- **It isn't an ending** if the talking just stops, the subject changes, or the best moment came earlier and we're still going.
+- **Nothing after it explains it.**
+- **No ending in the footage?** Search the rest of the recording, then consider a pickup. Still none: tell the producer there's no clip yet.
 
 ## The script is short
 
@@ -116,6 +130,7 @@ old lines: cutting is good, and no cut has to be justified.
 3. **Check each one is there**, and that a stranger would catch it: whole, audible, visible, in the right place. Does everything else serve the story? If not, cut more.
 4. **Test words against pictures** on a contact sheet: does the claim match what's shown?
 5. **Check it against the story card:** is the main character's want clear early, is every VIEWER NEEDS item there before it matters, does the turn show?
+   **Does it end?** Say in one phrase what the last few seconds settle. If you can't, or the clip runs on past it, it isn't a pass.
    A clip can make sense and still have spare shots. If you see any, it isn't a pass: send it back through the tighten pass.
 6. **Verdict in `script.md`:** `story check vN: pass`, or what to fix. Fix it, then check again.
 
@@ -139,4 +154,5 @@ old lines: cutting is good, and no cut has to be justified.
 ## Sources
 Chip & Dan Heath, *Made to Stick* ([curse of knowledge](https://heathbrothers.com/category/curse-of-knowledge)); Mayer's multimedia learning principles
 ([UNH summary](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf));
+climax, resolution and denouement ([Reedsy](https://blog.reedsy.com/guide/plot/structure), [StudioBinder](https://www.studiobinder.com/blog/what-is-denouement-definition/));
 documentary paper edits ([NYFA](https://www.nyfa.edu/student-resources/how-to-edit-an-interview-for-a-documentary/)).

@@ -26,6 +26,7 @@ creator has seen a finished cut, and don't hold the cut up for it. A sub-agent r
 - **Text:** sentence case with punctuation, 2–3 lines, 4 sometimes. Prefer a longer caption over one that flashes by in a second.
 - **Placement:** centred at about 65% down (y=1250) stays clear of Instagram's caption area and buttons. The platforms' safe area decides where
   captions go. Don't zoom or reframe a shot to move a face out from under one.
+- **Words in the picture that the story needs** (a sign, a poster) must stay readable: move just those captions with `{\pos(540,<y>)}` at the start of their text, between about y=270 and y=1370.
 
 ## Steps
 1. **Draft:** `tools/subtitles.py draft <clip>/final.mp4 <scratch>/caps.txt`. One caption per line as `start end text`.

@@ -109,7 +109,7 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
    No answer by the time the transcript is ready: go on without it.
 2. **Ideas.** One sub-agent follows clips-selects, with the creator's goals and ideas. Review the list against the vision, send
    back weak picks, then give a short numbered list: title, time, length, what it is, your idea for the story, concerns.
-   Always 5–10, even when they name the story they want. **Then start a rough cut of every one**, and say so: they can drop or add any while you work.
+   Always 5–10, even when they name the story they want. Expect about half to be dropped at the rough cut: that's how the best ones get found, not a failure to fix. **Then start a rough cut of every one**, and say so: they can drop or add any while you work.
    Wait for a yes only on an idea that clips-selects says needs one first (private news, the creator's own argument).
 3. **Script.** Per clip, a **writer** (clips-writer) and an **editor** (clips-rough-cut). Keep them separate, so the
    writer argues for the story before seeing what's easy to find. See "Writer and editor". Review the script yourself:
@@ -133,6 +133,7 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
      or fixes a caption, do it yourself, after the technical check: read the new transcript cold and look at the frames around the join. No sub-agent needed.
 4. **Your review**, by looking at the frames and reading the words, not by trusting the report:
    - Hook: does it set up the tension or the joke, not only grab attention? Would its first 3 s stop a scroll? Does the picture work as a thumbnail?
+   - Ending: what does it settle? The punchline, how the conflict turns out, or the answer. If it only stops, it goes back to the writer (clips-writer, "How does it end?").
    - Comedy: name the punch and the assumption it breaks. Does anything before it give it away? Never offer to cut a closing flip as a "tag".
    - Does it make sense to someone who never saw the source? Do we know who each person is and how they came to be talking?
    - Say what each shot adds. If you can't, it goes.
@@ -246,6 +247,9 @@ Give feedback the way a producer does: about the story and the audience, quoting
 - **It can't easily be undone:** ask, when it comes up. For example, posting, or permission from someone in the clip.
 
 Before asking, try to find the answer in the footage, the brand notes or a web search.
+
+**Only work out an unclear word if the answer would change the cut**, and try once or twice at most. Still unclear: caption your best guess or leave it without a caption, and let
+the creator hear it in the review. Don't send a sub-agent after it. For a name, a handle or a line that goes on screen, `tools/mumble.py` tries it six ways and stops.
 
 **A delivery message is the link, what's ready, anything that passes this test, and the three lines.** Explain a decision only when they ask. Sub-agents still report
 everything to you; it stops with you.

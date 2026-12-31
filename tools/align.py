@@ -24,7 +24,22 @@ def spell(text):
     t = re.sub(r"[^A-Za-z' ]+", " ", t.replace("-", " "))
     return " ".join(t.split()).lower()
 
+def batch(path):
+    """align.py --batch <jobs.json>: [[wav, [word, ...]], ...] -> per job, each written word's start (None where not placed).
+    A word that's spelled out as several ("65-plus") starts where its first part does. One model load for them all."""
+    import whisperx
+    model, meta = whisperx.load_align_model("en", "cpu"); out = []
+    for wav, words in json.load(open(path)):
+        parts = [spell(w).split() for w in words]; audio = whisperx.load_audio(wav)
+        r = whisperx.align([{"text": " ".join(x for p in parts for x in p), "start": 0.0, "end": len(audio) / 16000}], model, meta, audio, "cpu")
+        got = [w.get("start") for s in r["segments"] for w in s["words"]]; i = 0; row = []
+        ok = len(got) == sum(map(len, parts))
+        for p in parts: row.append(got[i] if ok and p else None); i += len(p)
+        out.append(row)
+    print(json.dumps(out))
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--batch": batch(sys.argv[2]); sys.exit()
     wav, text = sys.argv[1], spell(sys.argv[2])
     if not text: print("[]"); sys.exit()
     import whisperx

@@ -32,6 +32,7 @@ def secs(x):
     return p[0]*3600 + p[1]*60 + p[2] if len(p) == 3 else (p[0]*60 + p[1] if len(p) == 2 else p[0])
 def hms(t): return f"{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}"
 def whisper():
+    """The command to run whisper with: the wrapper that allows only 4 at once (README, "Don't overload the computer")."""
     for w in ("whisper-cli", "whisper-cpp"):
-        if subprocess.run(["which", w], capture_output=True).returncode == 0: return w
+        if subprocess.run(["which", w], capture_output=True).returncode == 0: return os.path.join(ROOT, "tools", "whisper-limited.py")
     raise SystemExit("whisper-cli not found (brew install whisper-cpp)")
