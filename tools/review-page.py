@@ -3,7 +3,7 @@
 
   tools/review-page.py <out_dir> --clip <date>/<slug> --title "..." --version "fine cut v2" \\
       --video <id>=<file.mp4> --label <id>="09 - ..." [--captions <id>=<edit.txt or captions.txt>] \\
-      [--new "what changed"]... [--check "what to look or listen for"]... [--mbps 4]
+      [--mbps 4]
 
 One --video per clip. Keep each id the same in every version, so notes line up. Publish everything in <out_dir>
 (README, "Previews").
@@ -54,14 +54,14 @@ def main():
     ap.add_argument("out_dir")
     for k in ("clip", "title", "version"): ap.add_argument("--" + k, required=True)
     ap.add_argument("--video", action="append", required=True)
-    for k in ("label", "captions", "new", "check"): ap.add_argument("--" + k, action="append")
+    for k in ("label", "captions"): ap.add_argument("--" + k, action="append")
     ap.add_argument("--mbps", type=float, default=4)
     a = ap.parse_args()
     vids, labels, caps = pairs(a.video, "video"), pairs(a.label, "label"), pairs(a.captions, "captions")
     for k in list(labels) + list(caps):
         if k not in vids: sys.exit(f"no --video called {k}")
     os.makedirs(a.out_dir, exist_ok=True)
-    cfg = {"clip": a.clip, "title": a.title, "version": a.version, "videos": [], "new": a.new or [], "check": a.check or []}
+    cfg = {"clip": a.clip, "title": a.title, "version": a.version, "videos": []}
     total = 0
     for vid, src in vids.items():
         w, h, dur = probe(src); dst = os.path.join(a.out_dir, vid + ".mp4")

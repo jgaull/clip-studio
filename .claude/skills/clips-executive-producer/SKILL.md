@@ -91,7 +91,7 @@ clips-media (ingest, transcripts)
 3a. **Rough cut.** A 16:9 cut of what's said, with planned picture roughed in and unrecorded pickups as silent
    placeholders (`VO: ...`). No extra B-roll, vertical, blur or polish. **🛑 The creator reviews the story and pickup wording.** Story
    notes go to the writer (the script changes first), cutting notes to the editor.
-   If two ways of telling it are both strong and you can't choose, put both on the page and say which you'd pick. Only then: every extra version costs a render and the creator's time.
+   If two ways of telling it are both strong and you can't choose, put both on the page, with no pitch for either. Only then: every extra version costs a render and the creator's time.
 3b. **Fine cut and vertical.** clips-fine-cut, then clips-vertical. The editor returns the renders, ranges, keyframes,
    the hook and why, and the check results.
 3c. **Tighten pass, then story check.** A **writer sub-agent that didn't make the cut** does both, from clips-writer, on the rendered transcript, a
@@ -113,21 +113,21 @@ clips-media (ingest, transcripts)
    - Length, and each idea said once in its best version. (Only a joke's hook line may play twice; the same idea reworded is padding.)
    - Everything on the brand's "avoid" list.
 5. **Previews.** A review-player page made with `tools/review-page.py` (README, "Previews"), the same artifact from rough cut to final. Several clips ready
-   together go on ONE page. Say what's new in each version. Then move intermediates to the Trash.
+   together go on ONE page. Then move intermediates to the Trash.
 6. **🛑 Notes.** The creator leaves them on the page at timestamps. When they say the notes are in, read them (`db_list`, collection `notes`), pass them to
    the sub-agent that did the work, run 3c again, and mark each `status: "done"` with a short `reply`.
    - **Find what each note is about before acting.** The note's `line` names it: the page's guess, unless the creator tapped another. Check it against their words. Without one, look just before the timestamp as well as at it: people
-     pause a moment late. If the words don't fit what's there, go by the words. When you tell the creator what you're changing, quote the line.
+     pause a moment late. If the words don't fit what's there, go by the words.
    - **Before marking one done, ask if it's a rule.** If it is, write it where the table above says.
    - **A story note changes the script, not only the cut.** Update the story card, reread the whole script against it, and fix everything the note
      implies in one go. "Who is this?" also asks for the name, the work and how they met.
    - **When a note adds something, look for what it replaces**, and don't add things nobody asked for.
-   - A note that could mean two different things: ask, or show both.
+   - A note that could mean two different things: go with the likelier meaning. Ask only if a wrong guess would waste a whole round.
    - If the footage doesn't have what they ask for, leave the cut as it was and say so. Never fake it.
 7. **Polish** happens before the creator first sees the fine cut:
    - **Blur children's faces only.** No licence plates, no adults, nothing else, unless the creator asks for that specific blur. If a
      child's face is recognisable, blur it on the vertical `final.mp4` before subtitles: `tools/plateblur.py … src final.map.tsv`, checked frame by frame, each command logged in `edit.txt`.
-   - **clips-audio**, then **clips-subtitles**. Any other cleanup you spot; say what you did.
+   - **clips-audio**, then **clips-subtitles**. Any other cleanup you spot.
    - **No `captions` in the brand's `config.json`:** caption in the default style, and when you show that first final cut, offer to set up their own (clips-subtitles, "The first
      video"). Don't raise it earlier.
    - A later note that changes picture or timing: change `timeline.otio`, re-render, then redo any blur (same commands, new map), audio and subtitles.
@@ -180,6 +180,18 @@ Give feedback the way a producer does: about the story and the audience, quoting
 
 ## Working with the creator
 
+**Before you tell or ask the creator anything, ask: what happens if we're wrong?**
+- **They'd see or hear it in the cut, and we can fix it:** leave it out. Make the best choice and let them react. That covers unclear words (put your
+  best guess in the captions), which take, what was trimmed and why.
+- **They couldn't tell from watching, and it matters:** say it in one line. For example, something they asked for that the footage doesn't have, or a
+  fact in the clip that may be wrong.
+- **It can't easily be undone:** ask, when it comes up. For example, posting, or permission from someone in the clip.
+
+Before asking, try to find the answer in the footage, the brand notes or a web search.
+
+**A delivery message is the link, what's ready, and anything that passes this test.** Explain a decision only when they ask. Sub-agents still report
+everything to you; it stops with you.
+
 - Deliver a batch all at once, in one short message with every clip in one list. Assume they may read it on a phone.
-- They may dictate: expect misheard words. Ask only when two readings lead to different work. Clean up words that will be published, and show the changes.
+- They may dictate: expect misheard words, and go with the likelier meaning. Clean up words that will be published, and show the changes.
 - Offer more automation; don't assume it.

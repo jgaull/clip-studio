@@ -364,8 +364,7 @@ Review pages stay plain, so they look like drafts.
 
 ```bash
 tools/review-page.py <scratchpad>/review --clip <date>/<NN-slug> --title "..." --version "fine cut v2" \
-  --video <NN-slug>=<clip>/final.mp4 --label <NN-slug>="09 · Title" --captions <NN-slug>=<clip>/edit.txt \
-  --new "What changed" --check "0:26: is it haven't or have to?"
+  --video <NN-slug>=<clip>/final.mp4 --label <NN-slug>="09 · Title" --captions <NN-slug>=<clip>/edit.txt
 ```
 
 Repeat `--video`, `--label` and `--captions` for each clip in a batch. Leave out `--captions` for a cut without subtitles: it's transcribed.
@@ -392,7 +391,7 @@ timestamp to the page's database, which Claude reads. This replaces quoting the 
 - Dictation shows a mic in the desktop app and Chrome; on a phone, use the keyboard's mic. Hitting
   play saves an open note; pausing opens a new one at that time.
 
-- One line in `--new` says why the hook was chosen, on the first version. Test a changed template with `python3 -m http.server`: `file://` can't load the videos.
+- Test a changed template with `python3 -m http.server`: `file://` can't load the videos.
 - **Videos load through fetch → Blob URL**, which the template does. A plain `<video src>` showed nothing in the app's viewer, and base64 was too large.
 
 ## Environment gotchas

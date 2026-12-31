@@ -15,9 +15,7 @@
   "version": "fine cut v1",
   "videos": [
     {"id": "wide", "file": "wide.mp4", "label": "16:9 fine cut", "aspect": "16/9", "lines": []}
-  ],
-  "new": [],
-  "check": []
+  ]
 }
 </script>
 <style>
@@ -70,7 +68,6 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
 <p>Pause anywhere and leave a note: type it, or tap the mic (or your keyboard's mic on a phone). Hitting play again saves it. If it's about something said, check the right line is picked. Tap a note's time to jump back there.</p>
 </header>
 <div id="vids" style="display:contents"></div>
-<div class="foot" id="news" hidden></div>
 <div class="foot">
 <div class="bar"><button class="go" id="done">I'm done with this version</button><button id="copy">Copy all notes</button></div>
 <p id="fst">Notes save as you go. When you're done, tell Claude "notes are in" in chat and it will read them with their timestamps.</p>
@@ -106,10 +103,6 @@ details{margin-top:12px;color:var(--muted);font-size:14px}
         <details hidden><summary></summary><ol class="old"></ol></details>
       </div>
     </section>`).join('');
-
-  const news = document.getElementById('news'), part = (h, a) => a && a.length ? '<h2>' + h + '</h2>' + a.map(x => '<p>' + esc(x) + '</p>').join('') : '';
-  news.innerHTML = part('New in this version', cfg.new) + part('Please check', cfg.check);
-  news.hidden = !news.innerHTML;
 
   // ---- video loading: fetch -> Blob (plain <video src> fails in the app's viewer)
   const load = async (v) => {
