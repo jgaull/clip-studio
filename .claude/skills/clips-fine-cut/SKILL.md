@@ -58,6 +58,14 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 - **J-cuts** (the next sound starts under the old picture) **and L-cuts** (the old sound runs over the new picture) smooth joins, especially coming back from B-roll.
 - Check B-roll frames for stray hands or bodies at the edge.
 
+## Layout, when the recording is a screen with a camera box (games, tutorials)
+**You choose the layout, cut by cut.** There's no standard one, and no fixed position or split. For each shot, ask what the viewer needs to see at that moment:
+- the person, for a reaction or a line that's about them: a plain crop on them
+- the screen, when the action or the text on it is the point: a plain crop, or most of the frame
+- both, when one answers the other: a stack (README, "Stacked shots"), with whichever matters more given more room, on top or below as suits the shot
+Change layout at a cut, when it helps the story, not for variety. Look at the shot's own frames to decide; don't carry numbers over from another cut or stream without checking them.
+Pass each shot's choice to clips-vertical: what's in the frame, how it's arranged, and why.
+
 ## Verify, then hand off
 1. `tools/timeline.py from-ranges <date> <slug> "<ranges>" wide`, then
    `tools/timeline.py render <project>/work/<slug>/timeline.otio tight-16x9 --wide --why "..."` (README, "Timelines"). The timeline is
@@ -65,5 +73,5 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 2. **The technical check** (README, "Technical check"), all of it, even though the rough cut passed: every new join is a new chance to clip a word.
 3. `tools/sync-segments.py`: on-camera segments within about a frame; re-measure low-confidence readings.
 4. A contact sheet across each cutaway.
-5. Hand to clips-vertical with the ranges and a note per segment of who or what is in frame and where it moves. Then
-   straight on to polish: the creator sees the finished vertical.
+5. Hand to clips-vertical with the ranges and a note per segment of who or what is in frame and where it moves, and
+   for a screen recording, the layout you chose for each shot. Then straight on to polish: the creator sees the finished vertical.

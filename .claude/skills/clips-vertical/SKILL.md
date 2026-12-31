@@ -40,16 +40,14 @@ window (x = left edge, 0–1312, 656 = centre), always full height. See the READ
 - **Narration pieces chained with `@+`** are one shot: give their keyframes as one continuous line, fractions allowed.
 - **No speaker's face in B-roll under their narration.** If no crop can leave them out, send the shot back to the fine cut.
 
-## Screen recordings with a camera box (games, tutorials): stack them
-One 9:16 crop loses either the person or the screen. Give that shot a **stack** instead: parts of the picture one above the other, in the same `crop` command.
-`"stack 960:1405,592,515|460,0,940"` is the camera on top, 960 px tall, and the game under it. Each pane is `height:x,y,width` (README, "Stacked shots").
-- **Measure the boxes on this recording's own frames.** Streamers move their camera box between streams, and a sliver of game or desk along a pane's edge looks like a mistake.
-- **Person on top, screen below**, about half each. Give the screen more when the joke is on it, the person more when it's their reaction.
-- **Keep the pane on the part of the screen the words are about.** Leave out the chat, the keyboard camera and menus, or show them whole: never half a line of text.
-- **Text on the screen that matters must be readable** on a phone: check it on a full-size frame. If it isn't, make the pane narrower (more zoom) or give the text a pane of its own.
-- **Mix freely:** when the camera fills the screen, or only the face matters, that shot takes a plain crop. Change at a cut, not in the middle of a sentence.
-- Panning a pane follows the same rules as any pan. Nose room and headroom apply inside the person's pane.
-- **Captions** usually sit in the lower pane: make sure they don't cover the text or the action. Move them for that clip if they do.
+## Screen recordings with a camera box (games, tutorials)
+**The fine cut editor chooses each shot's layout** (clips-fine-cut, "Layout"): the person, the screen, or both stacked. Carry it out here. If one doesn't work in 9:16, tell the editor or
+the producer what's wrong rather than switching to a different layout yourself.
+- A stack goes in the same `crop` command, one pane per part of the picture: `"stack 960:1405,592,515|460,0,940"`, each `height:x,y,width` (README, "Stacked shots"). Those numbers only show the format.
+- **Set the panes from the shot's own frames.** Camera boxes move and change size, so nothing carries over from another shot unchecked. A sliver of game or desk along a pane's edge looks like a mistake.
+- Text on the screen that matters must be readable on a phone, and never cut through: check a full-size frame.
+- Panning, nose room and headroom work inside a pane as in any crop.
+- Check that captions don't cover the text or the action in that layout. Move them for the shot if they do.
 - `frame-check.py` can list repeated frames when the game is paused or still. Check the map: no source time listed twice means it's the footage.
 
 ## Steps
