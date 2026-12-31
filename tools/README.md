@@ -84,11 +84,12 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `ingest-sd.command <date> "<title>"` | Ingests a stream recorder's `.ts` from its SD card (`sd_recording` in machine.json): finds and joins encoder runs, remux from the card, backup, audio.wav, transcript. |
 | `ingest-nas.command <date>` | Ingests a `.ts` from the backup folder in one read: encoder runs and remux straight to `raw/*.mp4`, so it needs only one recording's space. Don't change networks during it. |
 | `process-stream.command <date>` | Older route from the backup folder: copies the file here first, then remuxes and transcribes. |
-| `timeline.py from-ranges/crop/swap/render/show` | The clip's edit as an OpenTimelineIO timeline (`work/NN-slug/timeline.otio`), with real tracks: V1 picture, A1 dialogue, A2+ patches and room tone. Converts a make-select.sh ranges string, sets crop pans, swaps a word on A1, renders `<kind>.mp4` + map exactly as make-select.sh does. See "Timelines (.otio)". |
+| `timeline.py from-ranges/crop/swap/render/show` | The clip's edit as an OpenTimelineIO timeline (`work/NN-slug/timeline.otio`), with real tracks: V1 picture, A1 dialogue, A2+ patches and room tone. Converts a make-select.sh ranges string, sets crop pans, swaps a word on A1, renders `<kind>.mp4` + map as make-select.sh does, with the joins' sound filled. Use it for every cut that has a join. See "Timelines (.otio)". |
 | `make-select.sh <date> <NN-slug> <ranges> <crop> "<why>" [kind]` | The export engine. Writes `work/NN-slug/<kind>.mp4` (`select`, `final`, or an intermediate like `tight-16x9`) and appends to `edit.txt`. |
 | `phrases.py <date> <start> <dur> [min_gap]` | Phrase map: each phrase transcribed from its own audio, with the gaps between them. Use it to plan the cut. |
 | `words.py <date> <start> <end>` | Each word's real start and end (forced alignment + loudness), and the gaps between. Cut on these. Flags gaps that hold sound (beeps, ums, laughs) and prints the whole-stream transcript lines for the window. See "Word timing". |
 | `split-crop.py <timeline.otio> <recording> '<json>'` | Several crop moves inside one shot, e.g. panning between two people. JSON: `{"seg":[[t_end or null,x0,x1],...]}`, seg from 1, t_end in stream seconds. Run with `tools/.venv-align/bin/python`, then `timeline.py render`. |
+| `hitch-check.py <date> <slug> [render]` | Finds audio hitches in a render: holes in the sound, and joins where the background jumps. Run with `tools/.venv-align/bin/python`. See "Hitch check". |
 | `join-check.py <date> <slug or "ranges"> [--pics <dir>]` | Finds audio cuts that land inside a sound: clipped words and leftover scraps. Run with `tools/.venv-align/bin/python`. See "Join check". |
 | `picture-check.py <date> <slug> [--sheet <file.png>]` | Lists every shot whose picture and sound come from different moments, with frames to look at. Run with `tools/.venv-align/bin/python`. See "Picture check". |
 | `sync-check.py <clip> <source> <src_start> <crop_x> [t]` | Lip-sync of one point: which source frame and which source audio a clip moment came from. |
@@ -181,7 +182,7 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 Since 2026-12-16 a clip's edit is an OpenTimelineIO timeline, `work/NN-slug/timeline.otio`, and the ranges
 string is only a way to write one. Re-rendering from the timeline brings back everything in the edit,
 including word swaps (clip 08's car→bike splice used to be surgery on the rendered audio). Our own
-renderer (`tools/timeline.py render`) draws it with make-select.sh's code paths: same frames, same sound.
+renderer (`tools/timeline.py render`) draws it with make-select.sh's code paths: same frames, same sound except at the joins (below).
 Python: `tools/.venv-align` has `opentimelineio`; timeline.py switches to that venv itself.
 There is no Premiere export: OTIO is just our own working format.
 
@@ -194,6 +195,9 @@ There is no Premiere export: OTIO is just our own working format.
 - **A1** dialogue. Narration (`A-B@V`) is just an A1 clip and a V1 clip with different source
   ranges. A clip that ends short of its picture clip is followed by a gap (make-select.sh pads every
   segment's sound to whole frames: those gaps are that padding).
+- **Joins on A1 are filled** (2026-12-30). The padding and the zero-crossing trims left 5-80 ms of dead silence at nearly every join, heard as a hitch over
+  street noise. `render` fills it with the recording's own room tone from within 1 s of each side, and where only the picture was cut it keeps the real sound. A gap over 80 ms
+  is taken as meant and stays silent.
 - **A2 and up:** patches, room tone, later music and sound effects. Gaps and overlaps are fine; all
   audio tracks are summed.
 - **Transitions** on an audio track are centred crossfades (S-curve, sin²/cos², gains sum to 1):
@@ -319,6 +323,29 @@ to ~0.1 s late (harmless). A start after a soft consonant can land late ("for" w
 - If someone said a number differently from how it's spelled ("seven twenty"), those words align loosely and may
   print `?`; the words around them are still right.
 
+## Technical check
+
+Run on **every render anyone will review**, rough cuts included, and again after every change. Nothing goes out with an unsettled flag.
+
+1. `join-check.py`: no clipped words or scraps ("Join check").
+2. `hitch-check.py`: no holes or jumps in the background ("Hitch check").
+3. Transcribe the render and compare it with the script, word for word. This finds a wrong or missing word, or one kept twice. It can't clear a clipped
+   one: whisper hears it as whole.
+4. `picture-check.py`: nobody's lips move to words they aren't saying. `frame-check.py`: no repeated frames.
+
+Fix a flag, or explain it in `edit.txt`. "It's only the rough cut" is not an explanation. Sub-agents can't listen, so an explanation has to rest on what the picture or
+the numbers show. If they don't settle it, treat it as real.
+
+## Hitch check (hitch-check.py)
+
+`tools/.venv-align/bin/python tools/hitch-check.py <date> <slug> [render.mp4]` listens to the finished render, where join-check.py looks at the recording.
+
+- **HOLE:** the sound drops out for 5-150 ms. `timeline.py render` fills these at joins, so one means a render from make-select.sh (redo it from the timeline), a
+  deliberate fade, or a dropout in the recording (use another take).
+- **JUMP:** the background changes by 12 dB or more at a join, often wind or traffic starting at once. Move the cut to a calmer moment, use another take, or let the louder
+  side's background fade over 0.2-0.3 s (a quiet stretch of it on A2 with `fade_in` / `fade_out`). A real change of place can stay.
+- Tested 2026-12-30 on 7 edits: the old renders had 41 holes at 51 joins, the new ones 1 (a deliberate fade). 3 joins jumped. Quieter jumps than 12 dB, and the voice changing pitch, get past it.
+
 ## Join check (join-check.py)
 
 `tools/.venv-align/bin/python tools/join-check.py <date> <slug> --pics <scratchpad>/joins` reads the dialogue track of `timeline.otio`; a cut with no
@@ -341,7 +368,7 @@ look at the sheet: scenery, a wave or someone listening is fine. Pictures laid o
 
 ## Checks every render gets
 
-1. **Words:** run `join-check.py` first and settle its flags. Then transcribe the output (`ffmpeg -i out.mp4 -ac 1 -ar 16000 x.wav; whisper-cli -m MODEL -f x.wav -l en -nt -np`).
+1. **Words:** run the technical check first (above). To transcribe: `ffmpeg -i out.mp4 -ac 1 -ar 16000 x.wav; whisper-cli -m MODEL -f x.wav -l en -nt -np`.
    Every word must be whole. A clipped word is the first thing a creator notices.
    **Also read the whole-clip transcript in context**, not only padded slices of each join: on 08 the
    "heavier"→"so" join (with "okay?" cut) passed as a slice but the whole clip heard "way heavy". A word

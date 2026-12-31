@@ -114,7 +114,8 @@ if __name__ == "__main__":
     for k, (s, e) in enumerate(segs):
         for side, t in (("in", s), ("out", e)):
             other = segs[k - 1][1] if side == "in" and k else segs[k + 1][0] if side == "out" and k + 1 < len(segs) else None
-            if other is not None and abs(other - t) < .002: continue        # the sound runs straight on: not a cut
+            skip = (t - other if side == "in" else other - t) if other is not None else 9
+            if -.002 < skip < (.034 if os.path.exists(tl) else .002): continue     # the sound runs straight on (a timeline starts pieces on the next real frame): not a cut
             cuts.append((k + 1, side, t, at + (0 if side == "in" else e - s)))
         at += e - s
     def check(cut):

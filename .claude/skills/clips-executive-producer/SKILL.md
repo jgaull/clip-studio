@@ -49,6 +49,14 @@ A problem that you or a check caught before the creator saw it means the process
 - Changing shared files changes them for everyone who uses this repo: say so when you do it. Don't commit or push unless asked.
 - Tell the creator in a few lines what changed and why. A judgement call is theirs: propose it.
 
+## The creator is the client
+
+They review the story, never the workmanship. **No cut reaches them, rough or fine, first version or fifth, with a hitch in the sound, a clipped word, a
+scrap of another word, or a cut on the wrong word.** Those are ours to find and fix.
+- The editor runs the technical check (README, "Technical check") on every render. **You run it again on the exact file you're about to show**, and send it back if anything is unsettled.
+- If the recording itself can't give a clean join, use another take or drop the line. If the story needs it anyway, tell the creator in one line where it is and why.
+- A technical note from the creator means a check failed. Fix it everywhere in the batch, and bring it to the retrospective.
+
 ## You produce, you don't cut
 
 Writing scripts, searching coverage, cutting, framing and polishing go to sub-agents (Agent tool), each briefed with its
@@ -57,7 +65,7 @@ the cut catches what the person cutting can't see.
 - **Launch several at once**, one writer per clip or per few short ones, then the editors. If renders would overload the
   computer, stagger only those.
 - **Do yourself only** media ingest (step 1), scheduling, and a one-line fix such as a caption typo.
-- **Before you send a batch, check:** did a writer and an editor work on each clip, and did each get the tighten pass and pass the story check? If not, say so.
+- **Before you send a batch, check:** did a writer and an editor work on each clip, and did each pass the technical check, get the tighten pass and pass the story check? If not, say so.
 - **After a context summary, re-read this skill** and the brand files before going on.
 
 ## Workflow
@@ -109,7 +117,8 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
    **Don't brief an editor until the story card at the top is filled in and you agree with it:** whose story it is, what they want, what's in the way, the turn, the
    ending, and what a stranger needs to know. If you can't tell it in one sentence, neither can the cut.
 3a. **Rough cut.** A 16:9 cut of what's said, with planned picture roughed in and unrecorded pickups as silent
-   placeholders (`VO: ...`). No extra B-roll, vertical, blur or polish. **🛑 The creator reviews the story and pickup wording.** Story
+   placeholders (`VO: ...`). B-roll only where it helps tell the story, no vertical or blur, but technically clean: it passes the technical check like any other cut.
+   **🛑 The creator reviews the story and pickup wording.** Story
    notes go to the writer (the script changes first), cutting notes to the editor.
    If two ways of telling it are both strong and you can't choose, put both on the page, with no pitch for either. Only then: every extra version costs a render and the creator's time.
 3b. **Fine cut and vertical.** clips-fine-cut, then clips-vertical. The editor returns the renders, ranges, keyframes,
@@ -119,16 +128,14 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
    - **Tighten pass:** on every clip, on the rough cut before the creator first sees it, and again on the fine cut. Also after any round that added
      something. It returns a shorter version; the editor cuts it. Don't wait to be asked.
    - **Story check:** on every version that adds, moves or rewrites something, before the creator sees it. If a round only removes a line or a shot,
-     or fixes a caption, do it yourself: read the new transcript cold and look at the frames around the join. No sub-agent needed.
+     or fixes a caption, do it yourself, after the technical check: read the new transcript cold and look at the frames around the join. No sub-agent needed.
 4. **Your review**, by looking at the frames and reading the words, not by trusting the report:
    - Hook: does it set up the tension or the joke, not only grab attention? Would its first 3 s stop a scroll? Does the picture work as a thumbnail?
    - Comedy: name the punch and the assumption it breaks. Does anything before it give it away? Never offer to cut a closing flip as a "tag".
    - Does it make sense to someone who never saw the source? Do we know who each person is and how they came to be talking?
    - Say what each shot adds. If you can't, it goes.
    - Pacing: thinking pauses gone, comedic beats kept.
-   - Whole words at every join. Run `tools/join-check.py` yourself on the final timeline and look at the picture of every flag (README, "Join check"): no
-     clipped word, no scrap of the next or last one. **The creator never sees a cut with an unsettled flag.** Then transcribe the whole clip; a
-     clean transcript alone proves nothing, because whisper hears a clipped word as whole.
+   - The technical check, run yourself (README, "Technical check"): look at the picture of every join flag. **The creator never sees a cut with an unsettled flag.**
    - B-roll matches the words, comes in on the key word, lasts about 2 s. No speaker's face under audio from another moment: run
      `tools/picture-check.py` yourself with `--sheet` and look at every shot it lists. If the footage has nothing better, tell the creator once, when they first
      see it. Once they've accepted it, it's settled: note it in `edit.txt` and don't raise it again.

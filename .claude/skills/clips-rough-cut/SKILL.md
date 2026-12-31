@@ -1,6 +1,6 @@
 ---
 name: clips-rough-cut
-description: "The rough-cut editor. Two modes. Coverage: for each beat of clips-writer's script, search the whole recording for the best take and report what exists, what's close and what's missing (coverage.md). Cut: once the producer passes the script, edit together just those lines (best take of each, reordered freely) as a 16:9 render for the creator's story review, with the script's planned picture roughed in. No polish, no vertical. Use after clips-selects approval, with clips-writer, before clips-fine-cut."
+description: "The rough-cut editor. Two modes. Coverage: for each beat of clips-writer's script, search the whole recording for the best take and report what exists, what's close and what's missing (coverage.md). Cut: once the producer passes the script, edit together just those lines (best take of each, reordered freely) as a 16:9 render for the creator's story review, with the script's planned picture roughed in and every join technically clean. No vertical. Use after clips-selects approval, with clips-writer, before clips-fine-cut."
 ---
 
 # Rough cut (the editor)
@@ -14,11 +14,14 @@ step of it. (Skip this if you're a sub-agent the producer briefed for this step.
 The writer decides the story; you find it in the footage and say honestly what's there. Read clips-writer's SKILL.md and the
 playbook for this clip, so you know what each beat is for.
 
-The goal of a rough cut is to know exactly what the story is, not to be refined.
+A rough cut settles **what the story is**. It is rough in story and picture, never in workmanship: a hitch, a clipped word or a cut on the wrong word
+pulls the creator out of the story, and they end up giving notes on it. **Every cut is technically clean before anyone reviews it.**
 - **What's said** is decided here: which take of each line, in what order.
-- **What's shown** is the person saying it, except where the script plans a line over other picture (`[show: ...]`): rough that in.
-  Note further B-roll ideas; don't cut them in.
-- Every beat on the story card is there, and nothing that isn't. Pacing polish, stutters, vertical and blur come later.
+- **What's shown** is the person saying it, except where other picture helps tell the story: what the script plans (`[show: ...]`), and any B-roll the creator asks for.
+  Follow "B-roll and cutaways" in clips-fine-cut for it. Return your other B-roll ideas as notes.
+- **Whatever the creator asks for in the rough cut goes in the rough cut.** Never answer that it belongs in the fine cut, or push them to approve so it can happen there.
+- Every beat on the story card is there, and nothing that isn't. B-roll the story doesn't need, fine pacing, ums inside a line, vertical and blur
+  can wait for the fine cut unless the creator asks for them now.
 
 ## Mode 1: coverage
 
@@ -34,12 +37,14 @@ In: `script.md`. Out: `coverage.md` in the clip folder, and a status per beat in
 ## Mode 2: cut
 
 1. **Pickups** not yet recorded: a silent placeholder of about the line's length over its planned picture, with `VO: ...` on screen.
-   Once recorded, cut them in like any take and note them in `edit.txt`.
-2. Map each take with `tools/phrases.py`, and `tools/words.py` near cut points. Cut on the word edges it prints.
-3. Render 16:9: `tools/make-select.sh <date> <slug> "<ranges>" wide "<why>" tight-16x9`.
-4. Run `tools/join-check.py` and settle each flag (README, "Join check"). Transcribe the render: every word whole, and matching the script. Send the transcript (sounds marked) and a contact
-   sheet for the writer's **tighten pass**, make those cuts, then send it for the **story check**. The creator doesn't see a cut that hasn't had both.
-5. Return the render, ranges and B-roll ideas. If a line plays worse than it read, propose the change to the writer.
+   Once recorded, cut them in like any take and note them in `edit.txt`. Leave the placeholder as a gap on A1.
+2. Map each take with `tools/phrases.py`, and `tools/words.py` near cut points. Cut on the word edges it prints, following
+   "Exact cut points" in clips-fine-cut.
+3. Render 16:9 from a timeline, not make-select.sh, which leaves a tiny hole in the sound at every join: `tools/timeline.py from-ranges <date> <slug> "<ranges>" wide`, then
+   `tools/timeline.py render <project>/work/<slug>/timeline.otio tight-16x9 --wide --why "..."`.
+4. **Run the technical check** (README, "Technical check") and fix what it finds, on this render and every later one. Then send the transcript (sounds marked) and a contact
+   sheet for the writer's **tighten pass**, make those cuts, repeat the technical check, then send it for the **story check**. The creator doesn't see a cut that hasn't had both.
+5. Return the render, ranges, technical check results and B-roll ideas. If a line plays worse than it read, propose the change to the writer.
 6. **🛑 The creator reviews the story** (via the producer). Loop until approved, then clips-fine-cut.
 
 ## Cutting rules

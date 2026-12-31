@@ -251,9 +251,29 @@ def s_curve(n, up):
     g = np.sin(np.linspace(0, np.pi / 2, n)) ** 2
     return g if up else g[::-1]
 
-def clip_audio(c, otio_path, head, tail):
+ROOM = 0.080            # room tone read for a join; repeats if the hole is longer
+HOLE = 0.080            # a longer gap between two A1 clips is meant (a pickup placeholder), so it stays silent
+def room_tone(src, t):
+    """The quietest 80 ms of the recording within 1 s of t: the background between words. Skips true silence
+    (a muted or missing stretch), which would put the hole back."""
+    a = max(0.0, t - 1); x = decode(src, a, t + 1 - a).astype(np.float64)
+    n, hop = int(ROOM * SR), int(0.005 * SR)
+    lv = [(float(np.mean(x[i:i + n] ** 2)), i) for i in range(0, len(x) - n + 1, hop)]
+    lv = [v for v in lv if v[0] > 1e-8] or lv
+    if not lv: return np.zeros((n, 2))
+    i = min(lv)[1]; return x[i:i + n]
+
+def runs_on(a, b, hole):
+    """b's sound carries straight on from a's (only the picture was cut): the time between their starts is the same
+    in the recording and in the clip, within the retiming's few ms."""
+    return (a.media_reference.target_url == b.media_reference.target_url
+            and -0.002 < sec(b.source_range.start_time) - sec(a.source_range.end_time_exclusive()) < 0.034
+            and abs(sec(b.source_range.start_time) - sec(a.source_range.end_time_exclusive()) - hole) < 0.012)
+
+def clip_audio(c, otio_path, head, tail, more=0.0):
+    """(sound, envelope): the envelope is the edge fades alone, so mix() knows what a join left silent"""
     src = src_path(c, otio_path); m = c.metadata.get(NS, {})
-    s, d = sec(c.source_range.start_time), sec(c.source_range.duration)
+    s, d = sec(c.source_range.start_time), sec(c.source_range.duration) + more
     start, dur = s - head - EPS, d + head + tail
     x = decode(src, start, dur).astype(np.float64)
     n = len(x)
@@ -272,20 +292,43 @@ def clip_audio(c, otio_path, head, tail):
     fi, fo2 = m.get("fade_in", 0), m.get("fade_out", 0)
     if fi: k = int(round(fi * SR)); g[:k] *= s_curve(k, True)
     if fo2: k = int(round(fo2 * SR)); g[n - k:] *= s_curve(k, False)
-    return x * (g * m.get("gain", 1.0))[:, None]
+    return x * (g * m.get("gain", 1.0))[:, None], g
 
 def mix(tl, otio_path, total_s):
     N = int(round(total_s * SR))
     out = np.zeros((N, 2))
     for trk in tl.tracks:
         if trk.kind != otio.schema.TrackKind.Audio or not trk.enabled: continue
-        for kind, it, pos, dur, head, tail in items(trk):
-            if kind != "clip" or not it.enabled: continue
-            a = clip_audio(it, otio_path, head, tail)
-            i0 = int(round((pos - head) * SR)); want = int(round((pos + dur + tail) * SR)) - i0
+        its = [v for v in items(trk) if v[0] == "clip" and v[1].enabled]
+        ext = [[v[4], v[5], 0.0] for v in its]         # head and tail crossfades, sound run on past the end
+        joins = []                              # A1 joins to fill with room tone
+        for k, (p, q) in enumerate(zip(its, its[1:])) if trk.name == "A1" else []:
+            hole = round(q[2] - (p[2] + p[3]), 6)
+            if p[5] or q[4] or hole > HOLE: continue          # crossfaded, or a real gap
+            if p[1].metadata.get(NS, {}).get("fade_out") or q[1].metadata.get(NS, {}).get("fade_in"): continue
+            if runs_on(p[1], q[1], hole): ext[k][1:], ext[k + 1][0] = [0.002, hole], 0.002     # keep the real sound, 4 ms crossfade
+            else: joins.append((k, p[2] + p[3], q[2]))
+        env = np.zeros(N) if joins else None
+        for (_, it, pos, dur, _, _), (head, tail, more) in zip(its, ext):
+            a, g = clip_audio(it, otio_path, head, tail, more)
+            i0 = int(round((pos - head) * SR)); want = int(round((pos + dur + more + tail) * SR)) - i0
             a = a[:want] if len(a) >= want else np.vstack([a, np.zeros((want - len(a), 2))])
+            g = g[:want] if len(g) >= want else np.concatenate([g, np.zeros(want - len(g))])
             lo, hi = max(i0, 0), min(i0 + want, N)
-            if hi > lo: out[lo:hi] += a[lo - i0:hi - i0]
+            if hi > lo:
+                out[lo:hi] += a[lo - i0:hi - i0]
+                if env is not None: env[lo:hi] += g[lo - i0:hi - i0]
+        for k, end, start in joins:
+            # the zero-crossing trims and the whole-frame padding leave 5-80 ms of dead silence here, heard as a
+            # hitch over any background: fill exactly what they removed, going from one side's room tone to the other's
+            w = ZC_WIN + EDGE_FADE
+            lo, hi = max(int(round((end - w) * SR)), 0), min(int(round((start + w) * SR)), N)
+            p, q = its[k][1], its[k + 1][1]
+            ta = room_tone(src_path(p, otio_path), sec(p.source_range.end_time_exclusive())) * p.metadata.get(NS, {}).get("gain", 1.0)
+            tb = room_tone(src_path(q, otio_path), sec(q.source_range.start_time)) * q.metadata.get(NS, {}).get("gain", 1.0)
+            n = hi - lo; up = np.linspace(0, np.pi / 2, n)[:, None]
+            tone = np.resize(ta, (n, 2)) * np.cos(up) + np.resize(tb, (n, 2)) * np.sin(up)
+            out[lo:hi] += tone * np.clip(1 - env[lo:hi], 0, 1)[:, None]
     return out
 
 # ---------------------------------------------------------------- render

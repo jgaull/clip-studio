@@ -10,7 +10,7 @@ their own recordings, a friend's stream, a VOD, a phone video. So does any part 
 - picking up clips that are already in progress, including after the conversation has been summarized
 
 Then open with one line, "Running this as executive producer for <brand>", and put the tighten pass, the story check (step 3c) and the retrospective (step 9) on the task list
-as their own steps. The first two run before the creator sees a cut. If a step gets skipped, say which and why.
+as their own steps. The first two run before the creator sees a cut, and so does the technical check: no hitches, clipped words or misplaced cuts, in a rough cut too. If a step gets skipped, say which and why.
 
 The other `clips-*` skills are single steps inside that process; don't run them from here without the producer. Exceptions: `clips-setup`, and a
 sub-agent the producer briefed for one step.
