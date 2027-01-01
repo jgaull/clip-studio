@@ -140,6 +140,7 @@ def spoken_events(clean, caps):
     hl, n, ev = CAP.get("highlight"), CAP.get("words_per_caption"), []
     for (a, b, text), words in zip(caps, word_times(clean, caps)):
         tags = "".join(re.findall(r"\{.*?\}", text)); at = place(text)
+        pos = at or "".join(re.findall(POS_TAG, text))   # outside the f-string: nested quotes need Python 3.12
         for c in (chunks(words, n) if n else [words]):
             show = " ".join(w[0] for w in c)
             ev.append(f"Dialogue: 1,{ts(c[0][1])},{ts(c[-1][2])},BC,,0,0,0,,{at}{tags}{show}")
@@ -147,7 +148,7 @@ def spoken_events(clean, caps):
                 for i, (w, s, e) in enumerate(c):
                     if e - s < 0.01: continue
                     t = " ".join((r"{\3a&H00&}%s{\3a&HFF&}" % x[0]) if j == i else x[0] for j, x in enumerate(c))
-                    ev.append(f"Dialogue: 0,{ts(s)},{ts(e)},HL,,0,0,0,,{at or "".join(re.findall(POS_TAG, text))}{{\\1a&HFF&\\3a&HFF&\\4a&HFF&}}{t}")
+                    ev.append(f"Dialogue: 0,{ts(s)},{ts(e)},HL,,0,0,0,,{pos}{{\\1a&HFF&\\3a&HFF&\\4a&HFF&}}{t}")
     return ev
 
 def burn(clean, captions, out):
