@@ -5,8 +5,8 @@
   tools/time-report.py build <date> <out_dir>          -> <out_dir>/index.html to publish, and the numbers in work/time.json
 
 It reads Claude Code's own record of the session (~/.claude/projects/<folder>/<session>.jsonl and its sub-agents'), so nothing has to be logged
-while you work. draft uses the session it's run from; for a batch made in several, repeat --session. Run it at the retrospective: Claude Code
-deletes old records.
+while you work. draft uses the session it's run from; for a batch made in several, repeat --session. Only make one when the creator asks. Claude
+Code deletes old records, so a very old batch may not be possible.
 
 How it counts: a round runs from the creator's message to the last page update that answers it. Going back from that update, it follows whoever was
 being waited on, so when people worked in parallel only the one holding things up counts. Each person's time is then split into commands running and

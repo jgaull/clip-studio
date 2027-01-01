@@ -535,7 +535,7 @@ Each clip shows its stage, the question for this round, and three answers: appro
 
 ## Time report (time-report.py)
 
-Shows what makes a batch slow, as a page the creator can read. Run it in the producer's own session, at the retrospective:
+Shows what makes a batch slow, as a page the creator can read. **Only when the creator asks for it.** Run it in the producer's own session:
 
 ```bash
 tools/time-report.py draft <date>                       # -> work/time-rounds.json: read it, correct it

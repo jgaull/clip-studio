@@ -203,8 +203,8 @@ A second round of **story** notes on one clip (who it's about, what's missing, w
 
 ## The retrospective
 
-1. **Collect** every change the creator asked for, on the review page and in chat, and count the rounds per clip. Make the time report (README, "Time report") and
-   give them the link: it shows whether the time went to renders, thinking or work done twice.
+1. **Collect** every change the creator asked for, on the review page and in chat, and count the rounds per clip. If they ask where the
+   time went, make the time report (README, "Time report"). Only when they ask: don't make or offer it otherwise.
 2. **Find the patterns.** Group the notes by cause, not by clip, and name the step that should have caught each group. Leave one-offs alone.
 3. **Ask the creator** up to three questions, each naming a pattern and a change that might help: "Many of your notes were about slow openings. Would
    it help to approve the hook before I cut?" Also ask what felt like wasted effort.
