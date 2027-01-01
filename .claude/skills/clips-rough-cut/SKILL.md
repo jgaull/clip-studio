@@ -20,8 +20,11 @@ pulls the creator out of the story, and they end up giving notes on it. **Every 
 - **What's said** is decided here: which take of each line, in what order.
 - **What's shown** is the person saying it, except where other picture helps tell the story: what the script plans (`[show: ...]`), and any B-roll the creator asks for.
   Follow "B-roll and cutaways" in clips-fine-cut for it. Return your other B-roll ideas as notes.
+- **No subtitles.** Captions of what's said belong to the fine cut, unless the creator asks for them now.
+- **Take out throat clears, coughs, stutters and false starts**, and any "um" or "uh" that doesn't help the story. Keep one that does: the speaker is thinking and that's what we're showing, or
+  it's their reaction to something odd on screen. Not every small one has to go at this stage, but the fine cut has to catch what's left.
 - **Whatever the creator asks for in the rough cut goes in the rough cut.** Never answer that it belongs in the fine cut, or push them to approve so it can happen there.
-- Every beat on the story card is there, and nothing that isn't. B-roll the story doesn't need, fine pacing, ums inside a line, vertical and blur
+- Every beat on the story card is there, and nothing that isn't. B-roll the story doesn't need, fine pacing, vertical and blur
   can wait for the fine cut unless the creator asks for them now.
 
 ## Mode 1: coverage

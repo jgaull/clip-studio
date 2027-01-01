@@ -11,8 +11,9 @@ One --video per clip. Keep each id the same in every version, so notes line up. 
 Versions start with "rough cut" or "fine cut": that sets the stage the page shows, what it asks, and what each answer leads to.
 A plain --version is for every clip; <id>=... overrides it for one, so clips at different stages can share a page.
 
-Lines: --captions uses the captions as proofread (from edit.txt it takes the last [subtitles] block). Without it, the
-video is transcribed. Each note then records the line it's about, in the field "line".
+Lines: --captions uses the captions as proofread: from the clip's timeline.otio, or from the one beside the edit.txt it's given, because that's
+what gets burned in. Only a clip whose timeline holds no captions uses edit.txt's last [subtitles] block, and it stops if newer captions follow that
+block under another heading. Without --captions, the video is transcribed. Each note then records the line it's about, in the field "line".
 """
 import argparse, json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,11 +39,21 @@ def clip_versions(given, vids):
     return out
 
 def read_lines(path):
-    rows = open(path, encoding="utf-8").read().splitlines()
+    tl = path if path.endswith(".otio") else os.path.join(os.path.dirname(os.path.abspath(path)), "timeline.otio") if os.path.basename(path) == "edit.txt" else None
+    rows = []
+    if tl and os.path.exists(tl):
+        r = subprocess.run([os.path.join(HERE, "timeline.py"), "captions", tl], capture_output=True, text=True)
+        if r.returncode: sys.exit(f"couldn't read the captions in {tl}: {r.stderr.strip()[-500:]}")
+        rows = r.stdout.splitlines()
+    if not any(ROW.match(l.strip()) for l in rows):
+        if path.endswith(".otio"): sys.exit(f"no captions in {path}")
+        rows = open(path, encoding="utf-8").read().splitlines()
     starts = [i for i, l in enumerate(rows) if l.startswith("[subtitles]")]
     if starts:
         rows = rows[starts[-1] + 1:]
-        rows = rows[:next((i for i, l in enumerate(rows) if l.startswith("[")), len(rows))]
+        end = next((i for i, l in enumerate(rows) if l.startswith("[")), len(rows))
+        if sum(bool(ROW.match(l.strip())) for l in rows[end:]) > 1: sys.exit(f"{path} has newer captions after its last [subtitles] block, under another heading. Put them on the timeline (timeline.py captions).")
+        rows = rows[:end]
     out = []
     for l in rows:
         m = ROW.match(l.strip())
@@ -82,6 +93,8 @@ def main():
     for vid, src in vids.items():
         w, h, dur = probe(src); dst = os.path.join(a.out_dir, vid + ".mp4")
         encode(src, dst, a.mbps)
+        if vid in caps and os.path.exists(t := os.path.join(os.path.dirname(os.path.abspath(caps[vid])), "timeline.otio")) and os.path.getmtime(t) > os.path.getmtime(src) + 1:
+            print(f"{vid}: WARNING: the timeline was changed after this video was made. Is this the current version?")
         if vid in caps: lines, how = read_lines(caps[vid]), "captions"
         else:
             tmp = os.path.join(tempfile.mkdtemp(), "caps.txt")

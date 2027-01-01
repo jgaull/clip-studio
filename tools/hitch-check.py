@@ -5,6 +5,8 @@ Usage: tools/.venv-align/bin/python tools/hitch-check.py <date> <NN-slug> [rende
   Reads work/<slug>/timeline.otio for the joins and the render (tight-16x9.mp4 unless named) for the sound.
     HOLE   5-150 ms where the sound drops far below the background around it, anywhere but the clip's last frames
     JUMP   the background is 12 dB or more louder on one side of a join (wind, traffic, a different place)
+    DROP   the background falls 12 dB or more for 50 ms or longer right at a join (too long or too shallow for a HOLE)
+    DULL   the same, but only above 1 kHz: what fills the join is just hum, so it still sounds like a gap
   Exits 1 if any needs a look. It can't hear a change of voice or pitch across a join.
 """
 import sys, os, subprocess
@@ -33,6 +35,20 @@ def holes(lv):
         i = max(j, i + 1)
     return out
 
+DROP, DROP_S = 12, .05                    # dB below the quieter side's background, and for how long
+def drops(x, high, J):
+    """[(time, text)]: joins where the background falls away, in the whole sound or only its high part"""
+    out, win = [], 480                    # 30 ms windows, as for JUMP
+    for what, y in (("DROP", x), ("DULL", high)):
+        lv = level(y, win); t = (np.arange(len(lv)) * HOP + win / 2) / SR
+        for j, la, lb in J:
+            a, b = lv[(t > j - min(la, 1.2)) & (t < j - .12)], lv[(t > j + .12) & (t < j + min(lb, 1.2))]
+            if min(len(a), len(b)) < 40 or any(abs(j - o[0]) < .01 for o in out): continue
+            ref, n, most = min(np.percentile(a, 10), np.percentile(b, 10)), 0, 0
+            for v in lv[(t > j - .3) & (t < j + .3)] < ref - DROP: n = n + 1 if v else 0; most = max(most, n)
+            if most * HOP / SR >= DROP_S: out.append((j, f"{what}  background missing{' above 1 kHz' if what == 'DULL' else ''} for {most * HOP * 1000 // SR} ms at a join"))
+    return out
+
 def joins(path):
     """record time of each A1 join, and how much sound its shorter side has"""
     import opentimelineio as otio
@@ -52,9 +68,9 @@ if __name__ == "__main__":
     tl = os.path.join(folder, "timeline.otio")
     for p in (f, tl):
         if not os.path.exists(p): sys.exit(f"no {p}")
-    x = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-vn", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
-                                     capture_output=True, check=True).stdout, np.float32)
-    J = joins(tl); found = []
+    read = lambda *af: np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-vn", *af, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                                                    capture_output=True, check=True).stdout, np.float32)
+    x = read(); J = joins(tl); found = drops(x, read("-af", "highpass=f=1000,highpass=f=1000"), J)
     for t, d in holes(level(x)):
         if t + d > len(x) / SR - .06: continue             # the last frame's padding
         near = min((abs(t + d / 2 - j[0]) for j in J), default=9)

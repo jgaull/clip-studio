@@ -21,20 +21,23 @@ SR, HOP, WIN = 16000, 80, 240            # 5 ms steps, 15 ms window
 PAD = 3.0                                # seconds of recording read on each side of a cut
 
 def edges_from_ranges(s):
-    out = []
+    """[(start, end, when it starts in the clip)]"""
+    out, at = [], 0.0
     for r in s.split(","):
-        a, b = r.split("@")[0].split("-"); out.append((secs(a), secs(b)))
+        a, b = r.split("@")[0].split("-"); out.append((secs(a), secs(b), at)); at += secs(b) - secs(a)
     return out
 
 def edges_from_timeline(path):
     import opentimelineio as otio
     tl = otio.adapters.read_from_file(path)
     A = next(t for t in tl.tracks if t.name == "A1")
-    out, kids = [], list(A); fade = lambda i: isinstance(kids[i], otio.schema.Transition) if 0 <= i < len(kids) else False
+    out, kids, at = [], list(A), 0.0; fade = lambda i: isinstance(kids[i], otio.schema.Transition) if 0 <= i < len(kids) else False
     for i, c in enumerate(kids):
-        if not isinstance(c, otio.schema.Clip): continue      # a crossfade plays past the edit point on both sides
-        out.append((c.source_range.start_time.to_seconds() - (kids[i - 1].in_offset.to_seconds() if fade(i - 1) else 0),
-                    c.source_range.end_time_exclusive().to_seconds() + (kids[i + 1].out_offset.to_seconds() if fade(i + 1) else 0)))
+        if isinstance(c, otio.schema.Transition): continue
+        if isinstance(c, otio.schema.Clip):                   # a crossfade plays past the edit point on both sides
+            head, tail = kids[i - 1].in_offset.to_seconds() if fade(i - 1) else 0, kids[i + 1].out_offset.to_seconds() if fade(i + 1) else 0
+            out.append((c.source_range.start_time.to_seconds() - head, c.source_range.end_time_exclusive().to_seconds() + tail, at - head))
+        at += c.source_range.duration.to_seconds()            # gaps count too
     return out
 
 def load(src, t):
@@ -110,14 +113,13 @@ if __name__ == "__main__":
     segs = edges_from_timeline(tl) if os.path.exists(tl) else edges_from_ranges(what) if "-" in what and what[-1].isdigit() and ("," in what or ":" in what) else sys.exit(f"no {tl}")
     try: src = source(date)
     except SystemExit: src = os.path.join(work_dir(date), "audio.wav"); print("# no recording in raw/: reading audio.wav, which can sit up to 0.1 s off in places")
-    cuts = []; at = 0.0                       # (piece, side, time in the recording, time in the clip)
-    for k, (s, e) in enumerate(segs):
+    cuts = []                                 # (piece, side, time in the recording, time in the clip)
+    for k, (s, e, at) in enumerate(segs):
         for side, t in (("in", s), ("out", e)):
             other = segs[k - 1][1] if side == "in" and k else segs[k + 1][0] if side == "out" and k + 1 < len(segs) else None
             skip = (t - other if side == "in" else other - t) if other is not None else 9
             if -.002 < skip < (.034 if os.path.exists(tl) else .002): continue     # the sound runs straight on (a timeline starts pieces on the next real frame): not a cut
             cuts.append((k + 1, side, t, at + (0 if side == "in" else e - s)))
-        at += e - s
     def check(cut):
         x, c = load(src, cut[2]); lv = levels(x); v = judge(lv, c, cut[1])
         return x, c, v, words_at(date, cut[2]) if v != "ok" else [], quiet_near(lv, c, cut[2]) if v != "ok" else ""

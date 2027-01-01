@@ -132,6 +132,8 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
      something. It returns a shorter version; the editor cuts it. Don't wait to be asked.
    - **On a draft first** (`render-check.py --draft`): both passes need the words and the pictures, not a finished render. Settle the story there, then do the full render, captions,
      sound and checks **once**, on the version the creator will see.
+   - **Act on the writer's doubts.** If the writer hesitates about anything, even in a version they pass, it isn't ready: get it fixed and checked again before the creator sees it. If the
+     footage can't fix it, tell the creator what the doubt is when you show the cut. Never pass it along as fine.
    - **Story check:** on every version that adds, moves or rewrites something, before the creator sees it. If a round only removes a line or a shot,
      or fixes a caption, do it yourself, after the technical check: read the new transcript cold and look at the frames around the join. No sub-agent needed.
 4. **Your review**, by looking at the frames and reading the words, not by trusting the report:

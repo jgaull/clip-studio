@@ -17,7 +17,9 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 ## Hone the story
 - Start from the approved rough cut, keeping anything the creator asked for in it, and do the notes they approved it with. Don't add beats that weren't approved; do cut anything extraneous.
 - **The finished cut gets clips-writer's tighten pass** before the creator sees it, on every clip. Finish the picture first, then cut what the writer returns.
-- **Remove "uh", "um", false starts and doubled words**, split at measured silences. If removing one leaves an audible or
+- **Find every throat clear, cough, stutter, false start, doubled word, "um" and "uh" the rough cut left**, and remove it unless it helps the story (someone visibly thinking, or reacting to
+  something odd). **The transcript won't show them all:** whisper tidies up speech, most of all in a long piece. Run `tools/words.py` on each shot, look into every gap it marks as SOUND, and transcribe
+  the first 3 seconds alone. Split at measured silences. If removing one leaves an audible or
   visible jump, try a neighbouring silence, cover it with B-roll, or leave it and say so.
 - Trim a stumbled sentence to its clean start joined to its clean end.
 

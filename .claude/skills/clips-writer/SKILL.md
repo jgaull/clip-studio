@@ -134,7 +134,8 @@ old lines: cutting is good, and no cut has to be justified.
 5. **Check it against the story card:** is the main character's want clear early, is every VIEWER NEEDS item there before it matters, does the turn show?
    **Does it end?** Say in one phrase what the last few seconds settle. If you can't, or the clip runs on past it, it isn't a pass.
    A clip can make sense and still have spare shots. If you see any, it isn't a pass: send it back through the tighten pass.
-6. **Verdict in `script.md`:** `story check vN: pass`, or what to fix. Fix it, then check again.
+6. **Verdict in `script.md`:** `story check vN: pass`, or what to fix. Fix it, then check again. **A doubt is not a pass.** "The hook is only moderate" or "this isn't clear at once" goes
+   under what to fix, with the change you'd make. The creator usually has the same doubt.
 
 ## Principles for every genre
 

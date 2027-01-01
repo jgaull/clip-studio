@@ -425,6 +425,8 @@ screen text, and each finished shot (`timeline.py render`, newest 8 GB). Results
   deliberate fade, or a dropout in the recording (use another take).
 - **JUMP:** the background changes by 12 dB or more at a join, often wind or traffic starting at once. Move the cut to a calmer moment, use another take, or let the louder
   side's background fade over 0.2-0.3 s (a quiet stretch of it on A2 with `fade_in` / `fade_out`). A real change of place can stay.
+- **DROP:** the background falls 12 dB or more for at least 50 ms at a join: fill it with room tone on A2. **DULL:** the same, only above 1 kHz. The fill is just hum, so the gap is still heard:
+  use room tone with its high part. Tested 2026-12-31: caught a failure of each kind, and among 16 finished clips flagged one, an older render with real dead air at a join.
 - Tested 2026-12-30 on 7 edits: the old renders had 41 holes at 51 joins, the new ones 1 (a deliberate fade). 3 joins jumped. Quieter jumps than 12 dB, and the voice changing pitch, get past it.
 
 ## Join check (join-check.py)
@@ -497,7 +499,7 @@ tools/review-page.py <scratchpad>/review --clip <date>/<NN-slug> --title "..." -
   --video <NN-slug>=<clip>/final.mp4 --label <NN-slug>="09 · Title" --captions <NN-slug>=<clip>/edit.txt
 ```
 
-Repeat `--video`, `--label` and `--captions` for each clip in a batch. Leave out `--captions` for a cut without subtitles: it's transcribed.
+`--captions` reads them from the timeline beside that edit.txt, which is what gets burned in. Repeat `--video`, `--label` and `--captions` for each clip in a batch. Leave out `--captions` for a cut without subtitles: it's transcribed.
 **The version sets the stage the page shows**, so it must start with `rough cut` or `fine cut`. Clips at different stages: add `--version <NN-slug>="rough cut v3"`
 for each one that differs from the main `--version`.
 The creator plays the video, pauses where they have a thought, and types or dictates a note; it's saved with the
