@@ -71,7 +71,9 @@ wc -l transcript.txt
 python3 "$ROOT/tools/visual.py" scan "$DATE" || echo "WARNING: picture scan failed (tools/visual.py scan $DATE)"
 
 [ -n "$RSYNC" ] && { step "Waiting for the backup"; wait $RSYNC && BACKED=1; }
-[ -n "${BACKED:-}" ] && [ -d "$STREAM/original" ] && { mkdir -p "$HOME/.Trash/pre-normalize"; mv "$STREAM/original/"* "$HOME/.Trash/pre-normalize/" && rmdir "$STREAM/original" && echo "The file from before normalizing is in the Trash (the backup has the recording)"; }
-[ -d "$STREAM/original" ] && echo "!!! The original is only in $STREAM/original: keep it until there is a backup"
+# Nothing is cut from the original, and normalize.py has checked the copy against it. It only waits when a backup is expected and hasn't happened.
+WHY="the backup has the recording"; [ -z "$NASDIR" ] && WHY="the converted copy passed its checks, and this brand keeps no recordings"
+{ [ -n "${BACKED:-}" ] || [ -z "$NASDIR" ]; } && [ -d "$STREAM/original" ] && { mkdir -p "$HOME/.Trash/pre-normalize"; mv "$STREAM/original/"* "$HOME/.Trash/pre-normalize/" && rmdir "$STREAM/original" && echo "The file from before normalizing is in the Trash ($WHY)"; }
+[ -d "$STREAM/original" ] && echo "!!! The original is only in $STREAM/original: the backup didn't happen. Rerun this script when the drive is there, and it moves to the Trash"
 ls -lh "$STREAM"
 echo "STATUS: DONE (check the audio clock: clips-media step 3)"

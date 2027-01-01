@@ -6,10 +6,12 @@ Reads every frame's timestamp (never the header's frame rate), then does the lea
   nothing  the file is already fine. Re-encoding would only lose quality.
   rewrap   good picture in an awkward container (.ts, .mkv, a fragmented download): copied losslessly.
   convert  wrong frame rate, size, codec, or uneven frame timing: re-encoded once, at high quality.
-The result takes the recording's place as <name>.mp4; what it replaced moves to work/original/ (beside raw/). Run it BEFORE
+The result takes the recording's place as <name>.mp4; what it replaced moves to work/original/ (beside raw/), and the
+ingest scripts then put it in the Trash. Before that, the result is checked: frame timing, length, sync, and the picture at 24 moments. Run it BEFORE
 audio.wav and the transcript are made: they must come from the file the cuts come from.
 Stops, changing nothing, for: a clock that jumps backwards (joined recordings), vertical video, odd shapes."""
 import json, os, shutil, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 
 SEAM, KEYS = 1.0, 6.0   # s: a backwards jump bigger than this is a seam; keyframes further apart than this make seeking crawl
 def run(*a): return subprocess.run(a, capture_output=True, text=True)
@@ -79,6 +81,22 @@ def plan(f):
         print(f"note: sound starts at {float(a['start_time']):.2f} s and picture at {T[0]:.2f} s. Check lip sync on the first render.")
     info = dict(v=v, a=a, hdr=hdr, T=T, dur=float(fmt["duration"]))
     return ("convert" if enc else "rewrap" if wrap else "nothing"), enc + wrap, info, f"{w}x{h} {v['codec_name']}, {fps:.2f} fps measured, {T[-1] - T[0]:.0f} s"
+def still(f, t):
+    """the picture at clock time t, as 32x18 greys"""
+    r = subprocess.run(["ffmpeg", "-v", "error", "-seek_timestamp", "1", "-noaccurate_seek", "-ss", f"{max(0, t - KEYS - 1):.3f}", "-copyts", "-i", f, "-map", "0:v:0",
+                        "-vf", f"select='gte(t,{t - .002:.3f})',scale=32:18:flags=area,format=gray", "-frames:v", "1", "-f", "rawvideo", "-"], capture_output=True, stdin=subprocess.DEVNULL)
+    return r.stdout if len(r.stdout) == 576 else None
+def alike(p, q):
+    if not p or not q: return False
+    if sum(abs(x - y) for x, y in zip(p, q)) / 576 < 6: return True
+    mp, mq = sum(p) / 576, sum(q) / 576; vp, vq = sum((x - mp) ** 2 for x in p), sum((y - mq) ** 2 for y in q)
+    return vp > 0 and vq > 0 and sum((x - mp) * (y - mq) for x, y in zip(p, q)) / (vp * vq) ** .5 > .9     # brightness may change (HDR)
+def differ(f, g, t0, u0, dur, n=24):
+    """times, from the start, where copy g doesn't show what f shows. A cut can land a frame apart, so a miss is tried again just after"""
+    def look(k):
+        t = dur * (k + .5) / n
+        return None if any(alike(still(f, t0 + s), still(g, u0 + s)) for s in (t, min(t + .4, dur - .1))) else t
+    with ThreadPoolExecutor(4) as ex: return [t for t in ex.map(look, range(n)) if t is not None]
 def main():
     args = [a for a in sys.argv[1:] if a != "--check"]
     if len(args) != 1 or not os.path.isfile(args[0]): sys.exit(__doc__)
@@ -115,6 +133,7 @@ def main():
     if abs(d2 - dur) > 0.1: bad.append(f"length changed {dur:.2f} -> {d2:.2f} s")
     if i["a"] and (not j["a"] or abs(gap(j) - gap(i)) > 0.04): bad.append(f"picture moved against the sound: {gap(i):.3f} -> {gap(j) if j['a'] else 'no sound'}")
     if run("ffmpeg", "-v", "error", "-xerror", "-sseof", "-10", "-i", part, "-f", "null", "-").returncode: bad.append("the end doesn't decode")
+    if not bad and (off := differ(f, part, i["T"][0], j["T"][0], dur)): bad.append("the picture doesn't match the original at " + ", ".join(f"{t:.0f} s" for t in off))
     if bad: sys.exit(f"the result failed its check ({'; '.join(bad)}). It's in {part}; the recording is untouched")
     os.makedirs(keep, exist_ok=True); os.rename(f, orig); os.rename(part, out)
     print(f"done: {desc2}, {os.path.getsize(out) / 1e9:.2f} GB (was {os.path.getsize(orig) / 1e9:.2f} GB)\noriginal: {orig}")

@@ -28,7 +28,7 @@ one there is. `tools/brand.py list | show | check`.
     NN-slug.txt                the creator's caption, if there is one
     work/                      everything else
       raw/<recording>          the source; raw/.copy-complete marks a verified copy
-      original/                the file from before normalize.py, only until it's backed up
+      original/                the file from before normalize.py, only while it waits for its backup
       muted.txt                stretches of total silence (a platform muted them)
       audio.wav                16 kHz mono analysis audio, gap-filled (see "Audio clock")
       transcript.srt/.json/.txt  whole transcript; .txt is compact "HH:MM:SS text" lines
@@ -57,8 +57,8 @@ one there is. `tools/brand.py list | show | check`.
 `tools/normalize.py <recording>` makes a file fit, and every ingest script runs it. It counts real frame times instead of trusting the header, then does
 the least that works: **nothing** if the file fits (re-encoding only loses quality), a lossless **rewrap** (.ts, .mkv, .mov, fragmented downloads), or a **convert** (60 fps,
 4K, 720p, HEVC, HDR, uneven frame timing, sparse keyframes) with the Mac's hardware encoder: H.264 at 30 fps, a keyframe every second, no B-frames, sound copied if it's AAC. The result is checked
-(length, picture against sound, tail decodes) before it replaces anything. The original waits in `work/original/`, and the ingest scripts move it to the Trash
-only once the recording is backed up. The backup is always the original. `--check` only reports. 24, 25 and 50 fps sources come out with repeated or uneven frames: say so.
+(frame timing, length, picture against sound, tail decodes, and the picture at 24 moments against the original) before it replaces anything. The original waits in `work/original/`, and the ingest scripts move it to the Trash
+once the recording is backed up, or straight after ingest for a brand with no `recordings_dir`: nothing is cut from it. The backup is always the original. `--check` only reports. 24, 25 and 50 fps sources come out with repeated or uneven frames: say so.
 `tools/source-check.py <video>` is the gate: make-select.sh and timeline.py refuse a file that doesn't fit, because at 60 fps they'd play it at half speed.
 Footage that's already vertical needs no clips-vertical crop, so it needs its own export path. That isn't built yet.
 

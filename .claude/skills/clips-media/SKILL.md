@@ -98,6 +98,7 @@ Every ingest script runs `tools/normalize.py` on the recording before anything i
 nothing (already fits), a lossless rewrap, or one high-quality conversion to 1920x1080 H.264 at 30 fps (README, "Source format"). A 60 fps
 recording converts at about 12x speed, so roughly 45 min for 9 hours: tell the creator. **Never normalize a project that already has clips or a
 transcript** without checking the clocks match.
+All editing uses the converted copy. Once it passes its checks, the ingest script moves the original to the Trash: after the backup, or right away for a brand that keeps no recordings.
 
 ### 3. Analysis audio (critical)
 Extract with `aresample=async=1:first_pts=0` (README, "Audio clock"). Recordings can have
