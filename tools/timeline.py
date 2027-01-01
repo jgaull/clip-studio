@@ -23,13 +23,28 @@ Spec: tools/README.md "Timelines (.otio)".
       with_in..with_out of the recording in its place, with S-curve crossfades centred on both joins. The line
       gets shorter (or longer) by the difference; the picture doesn't move. If shorter, the end of that
       picture clip is filled on A2 with room tone read from the recording at <from> (a quiet stretch).
-  tools/timeline.py render <file.otio> <kind> [--wide] [--out file.mp4] [--why "..."]
+  tools/timeline.py render <file.otio> <kind> [--wide] [--draft] [--out file.mp4] [--why "..."]
       Renders <kind>.mp4 + <kind>.map.tsv into the clip folder (or --out, map next to it) and logs it in
       edit.txt (not with --out). Vertical uses each V1 clip's crop pan; --wide ignores crops (16:9).
+      Each shot is drawn on its own and kept, so a later render only draws the shots that changed (README, "Saved results").
+      --draft: half size and quick, for judging the story. Never for the creator, and never for the technical check.
   tools/timeline.py show <file.otio>
       One line per item: track, record time, source range, crop, gain.
+
+Changing a cut (layers.py). Everything after it moves along: added sounds, added pictures and captions. Shots are numbered from 1, as show prints them.
+  trim <file.otio> <shot> [--in T] [--out T]     a new start and/or end, in the recording's time
+  insert <file.otio> <after shot, 0 = first> "<ranges>" "<crop>"  |  remove <file.otio> <shot>  |  move <file.otio> <shot> <after shot>
+  sound <file.otio> <shot> [--db N] [--fade-in S] [--fade-out S] [--file voice.flac]      the shot's own sound
+  add-sound <file.otio> --name N --on <shot> [--at S] (--for S | --until <shot|end> [--until-at S]) [--from T] [--file F] [--db N] [--fade-in S] [--fade-out S]
+  add-picture <file.otio> --name N --on <shot> [--at S] (--for S | --until ...) (--from T [--file F] | --same) --show x,y,w,h --put x,y,w,h
+              [--track V3] [--lift floor,gain] [--lighten]
+      --show is the part of the source, --put where it goes in the 1080x1920 video. --same: the shot's own picture at that moment. --file can be a still.
+      --lift brightens everything above a floor; --lighten keeps whichever is brighter (pale text over a dark box).
+  attach <file.otio> "<name>" [--on shot] [--at S] [--for S | --until shot]  |  detach <file.otio> "<name>"
+  captions <file.otio> <captions.txt>     puts captions on the timeline, each attached to its words; without a file, prints them as they are now
+  blur <file.otio> "<track>" "<boxes>"    a plateblur.py blur this clip needs, done by render-check.py --finish
 """
-import os, sys, json, math, subprocess, tempfile, datetime, urllib.parse
+import os, sys, json, math, shutil, subprocess, tempfile, datetime, urllib.parse
 from decimal import Decimal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,6 +56,7 @@ except ImportError:  # system python: re-run with the venv that has opentimeline
     os.execv(py, [py, os.path.abspath(__file__), *sys.argv[1:]])
 sys.path.insert(0, HERE)
 from _common import ROOT, clip_dir, source, hms
+import _cache
 
 NS = "bike_curious"     # our metadata namespace on every object (historic name; every saved timeline uses it, so keep it)
 FPS = 30
@@ -63,7 +79,8 @@ def probe(src):
         vstart = float(q("-select_streams", "v:0", "-show_entries", "stream=start_time") or 0)
         dur = float(q("-show_entries", "format=duration"))
         n, d = (int(x) for x in tb.split("/"))
-        _probe[src] = dict(foff=foff, tbn=n, tbd=d, vstart=vstart - foff, dur=dur)
+        col = [q("-select_streams", "v:0", "-show_entries", f"stream={k}") or "unknown" for k in ("color_primaries", "color_transfer", "color_space")]
+        _probe[src] = dict(foff=foff, tbn=n, tbd=d, vstart=vstart - foff, dur=dur, color=col)
     return _probe[src]
 
 def vframes(src, t, span):
@@ -344,6 +361,11 @@ def clip_audio(c, otio_path, head, tail, more=0.0):
     if fo2: k = int(round(fo2 * SR)); g[n - k:] *= s_curve(k, False)
     return x * (g * m.get("gain", 1.0))[:, None], g
 
+def side_by_side(f, jobs):
+    """f(*job) for each job, several at once, answers in order (each is a small ffmpeg read)"""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(6) as pool: return list(pool.map(lambda j: f(*j), jobs))
+
 def mix(tl, otio_path, total_s):
     N = int(round(total_s * SR))
     out = np.zeros((N, 2))
@@ -359,8 +381,8 @@ def mix(tl, otio_path, total_s):
             if runs_on(p[1], q[1], hole): ext[k][1:], ext[k + 1][0] = [0.002, hole], 0.002     # keep the real sound, 4 ms crossfade
             else: joins.append((k, p[2] + p[3], q[2]))
         env = np.zeros(N) if joins else None
-        for (_, it, pos, dur, _, _), (head, tail, more) in zip(its, ext):
-            a, g = clip_audio(it, otio_path, head, tail, more)
+        sounds = side_by_side(clip_audio, [(v[1], otio_path, *e) for v, e in zip(its, ext)])
+        for (_, it, pos, dur, _, _), (head, tail, more), (a, g) in zip(its, ext, sounds):
             i0 = int(round((pos - head) * SR)); want = int(round((pos + dur + more + tail) * SR)) - i0
             a = a[:want] if len(a) >= want else np.vstack([a, np.zeros((want - len(a), 2))])
             g = g[:want] if len(g) >= want else np.concatenate([g, np.zeros(want - len(g))])
@@ -368,14 +390,16 @@ def mix(tl, otio_path, total_s):
             if hi > lo:
                 out[lo:hi] += a[lo - i0:hi - i0]
                 if env is not None: env[lo:hi] += g[lo - i0:hi - i0]
-        for k, end, start in joins:
+        tones = side_by_side(room_tone, [(src_path(c, otio_path), t) for k, _, _ in joins for c, t in
+                                         ((its[k][1], sec(its[k][1].source_range.end_time_exclusive())), (its[k + 1][1], sec(its[k + 1][1].source_range.start_time)))])
+        for j, (k, end, start) in enumerate(joins):
             # the zero-crossing trims and the whole-frame padding leave 5-80 ms of dead silence here, heard as a
             # hitch over any background: fill exactly what they removed, going from one side's room tone to the other's
             w = ZC_WIN + EDGE_FADE
             lo, hi = max(int(round((end - w) * SR)), 0), min(int(round((start + w) * SR)), N)
             p, q = its[k][1], its[k + 1][1]
-            ta = room_tone(src_path(p, otio_path), sec(p.source_range.end_time_exclusive())) * p.metadata.get(NS, {}).get("gain", 1.0)
-            tb = room_tone(src_path(q, otio_path), sec(q.source_range.start_time)) * q.metadata.get(NS, {}).get("gain", 1.0)
+            ta = tones[2 * j] * p.metadata.get(NS, {}).get("gain", 1.0)
+            tb = tones[2 * j + 1] * q.metadata.get(NS, {}).get("gain", 1.0)
             n = hi - lo; up = np.linspace(0, np.pi / 2, n)[:, None]
             tone = np.resize(ta, (n, 2)) * np.cos(up) + np.resize(tb, (n, 2)) * np.sin(up)
             out[lo:hi] += tone * np.clip(1 - env[lo:hi], 0, 1)[:, None]
@@ -389,34 +413,78 @@ def check_source(src):
     if r.returncode: sys.exit(r.stderr.strip())
     _checked.add(src)
 
-def render(otio_path, kind, wide=False, out=None, why=""):
+X264 = ["-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30"]
+X264_DRAFT = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-pix_fmt", "yuv420p", "-r", "30"]
+SHOTS_KEPT = 8 << 30        # bytes of finished shots to keep
+
+def draw_shots(shots, draft):
+    """Each shot as its own little video, from the saved ones where nothing about it changed. -> files, how many were drawn"""
+    from concurrent.futures import ThreadPoolExecutor
+    enc = X264_DRAFT if draft else X264; todo, files = {}, []
+    for srcs, inp, vf in shots:
+        k = _cache.key("shot 2", [_cache.file_id(x) for x in srcs], inp, vf, enc); f = _cache.where("shots", k, ".mp4"); files.append(f)
+        if os.path.exists(f) and not _cache.OFF: os.utime(f)
+        else: todo[f] = (inp, vf)
+    os.makedirs(os.path.join(_cache.HOME, "shots"), exist_ok=True)
+    def draw(job):
+        f, (inp, vf) = job; tmp = f"{f[:-4]}.{os.getpid()}.part.mp4"
+        try:
+            subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *inp, "-filter_complex", vf, "-map", "[v]", "-an", *enc, tmp], check=True)
+            os.replace(tmp, f)
+        finally:
+            if os.path.exists(tmp): os.remove(tmp)
+    with ThreadPoolExecutor(3) as pool: list(pool.map(draw, todo.items()))      # three at once fills a 10-core Mac
+    return files, len(todo)
+
+def even_frames(file, n):
+    """Is every frame there, exactly 1/30 s apart?"""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", file], capture_output=True, text=True).stdout
+    t = sorted(float(x.strip(",")) for x in r.split() if x.strip(",") not in ("", "N/A"))
+    return len(t) == n and all(abs(x - i / FPS) < .0001 for i, x in enumerate(t))
+
+def same_stream(files):
+    """Shots can only be joined without re-encoding if their video headers match (colour tags can differ for a black gap)."""
+    from concurrent.futures import ThreadPoolExecutor
+    one = lambda f: subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_data_hash", "sha256", "-show_entries", "stream=extradata_hash",
+                                    "-of", "csv=p=0", f], capture_output=True, text=True, check=True).stdout.strip()
+    with ThreadPoolExecutor(6) as pool: return len(set(pool.map(one, set(files)))) == 1
+
+def render(otio_path, kind, wide=False, out=None, why="", draft=False):
+    if draft and not out: sys.exit("--draft needs --out: a draft never goes in the clip folder")
     tl = otio.adapters.read_from_file(otio_path)
     V = next(t for t in tl.tracks if t.kind == otio.schema.TrackKind.Video)
     clipdir = os.path.dirname(os.path.abspath(otio_path))
     file = out or os.path.join(clipdir, f"{kind}.mp4")
     mapf = os.path.splitext(file)[0] + ".map.tsv"
-    inputs, filt, cat, rows, gf, n, stacks = [], "", "", [], 0, 0, []
+    import layers; added = []
+    shots, rows, gf, n, stacks = [], [], 0, 0, []            # shots: (source files, ffmpeg inputs, filter)
+    half = ",scale=iw/2:ih/2" if draft else ""
+    shown = [(src_path(c, otio_path), sec(c.source_range.start_time), int(round(dur * FPS)) / FPS + 1) for typ, c, _, dur, _, _ in items(V) if typ != "gap" and c.enabled]
+    if not shown: sys.exit("nothing on V1 to draw")
+    for src in {x[0] for x in shown}: check_source(src); probe(src)
+    frame_times = dict(zip(shown, side_by_side(vframes, shown)))
+    tags = dict(zip(("color_primaries", "color_trc", "colorspace"), probe(shown[0][0])["color"]))      # some filters drop these, and shots only join if they agree
+    half += ",setparams=" + ":".join(f"{k}={v}" for k, v in tags.items())
     for k, (typ, c, pos, dur, _, _) in enumerate(items(V)):
         nf = int(round(dur * FPS))
         if typ == "gap" or not c.enabled:
-            inputs += ["-f", "lavfi", "-t", f6(nf / FPS), "-i", f"color=black:s={'1920x1080' if wide else '1080x1920'}:r=30"]
-            filt += f"[{count_inputs(inputs) - 1}:v]trim=end_frame={nf},setpts=N/(30*TB),setsar=1[v{k}];"
+            shots.append(([], ["-f", "lavfi", "-t", f6(nf / FPS), "-i", f"color=black:s={'1920x1080' if wide else '1080x1920'}:r=30"],
+                          f"[0:v]trim=end_frame={nf},setpts=N/(30*TB),setsar=1{half}[v]"))
             rows += [(gf + j, -1, -1.0, -1.0) for j in range(nf)]
-            gf += nf; cat += f"[v{k}]"; continue
+            gf += nf; continue
         n += 1
         src = src_path(c, otio_path); check_source(src)
         vs = sec(c.source_range.start_time)
-        pfl = vframes(src, vs, nf / FPS + 1)
+        pfl = frame_times[src, vs, nf / FPS + 1]
         if not pfl or abs(pfl[0] - vs) > 0.001: sys.exit(f"V1 clip {n}: {vs} is not a frame time (first frame {pfl[:1]})")
         vsx = vs - EPS; vpre = vsx if vsx < 3 else 3
-        inputs += ["-ss", f6(vsx - vpre), "-t", f6(nf / FPS + vpre + 2), "-i", src]
-        idx = count_inputs(inputs) - 1
+        inp = ["-ss", f6(vsx - vpre), "-t", f6(nf / FPS + vpre + 2), "-i", src]
         cm = c.metadata.get(NS, {}).get("crop")
         if wide: vf = "scale=1920:1080,setsar=1"
         else:
             if not cm: sys.exit(f"V1 clip {n} has no crop; render --wide or add one")
         if not wide and "stack" in cm:
-            panes = plain(cm["stack"]); vf = stack_graph(panes, k); stacks.append((n, panes))
+            panes = plain(cm["stack"]); vf = stack_graph(panes, 0); stacks.append((n, panes))
         elif not wide:
             ks = cm["x"]
             for _, x in ks:
@@ -432,9 +500,13 @@ def render(otio_path, kind, wide=False, out=None, why=""):
                 vf = (f"crop={ww}:1080:{L}:0,format=yuv444p,perspective=x0='{dx}':y0=0:x1='{dx}+{ww}':y1=0:"
                       f"x2='{dx}':y2=H:x3='{dx}+{ww}':y3=H:interpolation=cubic:eval=frame,crop=608:1080:0:0,"
                       f"scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1")
-        filt += (f"[{idx}:v]trim=start={f6(vpre)},setpts='if(eq(N,0),0,PREV_OUTPTS+max(1,round((PTS-PREV_INPTS)*TB*30))/(30*TB))',"
-                 f"trim=end={f6((nf - 0.5) / 30)},{vf}[v{k}];")
-        cat += f"[v{k}]"
+        graph = f"[0:v]trim=start={f6(vpre)},setpts='if(eq(N,0),0,PREV_OUTPTS+max(1,round((PTS-PREV_INPTS)*TB*30))/(30*TB))',trim=end={f6((nf - 0.5) / 30)},{vf}"
+        over = [] if wide else layers.pieces(tl, otio_path, gf / FPS, (gf + nf) / FPS)          # pictures added on V2 and up
+        if over:
+            more, files, top = layers.draw(over, (src, vs), 1)
+            shots.append(([src, *files], inp + more, f"{graph}[base];{top}{half}[v]"))
+            added += [(gf + p["f0"], gf + p["f1"] - 1, p["name"]) for p in over]
+        else: shots.append(([src], inp, f"{graph}{half}[v]"))
         sl, _ = slots(pfl, nf)
         if len(sl) < nf: print(f"  note: V1 clip {n} runs past the end of the video", file=sys.stderr)
         for s, i, t in sl:
@@ -443,25 +515,28 @@ def render(otio_path, kind, wide=False, out=None, why=""):
     total = gf / FPS
     tmp = tempfile.mkdtemp(prefix="clip-tl-")
     wav = os.path.join(tmp, "mix.wav")
-    write_wav(wav, mix(tl, otio_path, total))
-    filt += f"{cat}concat=n={len(items(V))}:v=1:a=0[v]"
-    inputs += ["-i", wav]; ai = count_inputs(inputs) - 1
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *inputs, "-filter_complex", filt,
-                    "-map", "[v]", "-map", f"{ai}:a", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
-                    "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30", "-c:a", "aac", "-b:a", "192k",
-                    "-ar", "48000", "-movflags", "+faststart", file], check=True)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(1) as pool:                      # the sound is mixed while the shots are drawn
+        sound = pool.submit(lambda: write_wav(wav, mix(tl, otio_path, total)))
+        files, drawn = draw_shots(shots, draft); sound.result()
+    lst = os.path.join(tmp, "shots.txt")
+    with open(lst, "w") as f: f.writelines(f"file '{x}'\n" for x in files)
+    done = os.path.join(tmp, "done.mp4")
+    subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-i", wav, "-map", "0:v", "-map", "1:a",
+                    *(["-c:v", "copy", "-bsf:v", "setts=pts=round(PTS*TB*30)/(30*TB):dts=round(DTS*TB*30)/(30*TB)"] if same_stream(files) else X264_DRAFT if draft else X264), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", done], check=True)
+    if not even_frames(done, gf): sys.exit("the shots didn't join into even frames; nothing written. Try again with CLIP_NO_CACHE=1")
+    shutil.move(done, file); shutil.rmtree(tmp); _cache.trim("shots", SHOTS_KEPT)
     with open(mapf, "w") as f:
         f.write("# frame\trender_t\tsegment\tsource_t (picture, stream time in s)\tcrop_x (-1 = wide)\n")
         for sn, panes in stacks: f.write(f"# stack\t{sn}\t{json.dumps(panes)}\n")    # crop_x is -2 on these segments
+        for p0, p1, name in added: f.write(f"# layer\t{p0}\t{p1}\t{name}\n")       # frames an added picture covers
         for fr, seg, t, x in rows: f.write(f"{fr}\t{fr / 30:.6f}\t{seg}\t{t:.6f}\t{x:.3f}\n")
     if not out:
         with open(os.path.join(clipdir, "edit.txt"), "a") as f:
             f.write(f"[{kind}] {os.path.basename(file)}  {datetime.datetime.now():%Y-%m-%d %H:%M}\n"
                     f"timeline: {os.path.basename(otio_path)} ({'16:9' if wide else 'vertical'}, {gf} frames, {total:.3f}s)\n"
                     f"why: {why}\n\n")
-    print(f"wrote {file} ({gf} frames, {total:.3f}s) and {os.path.basename(mapf)}")
-
-def count_inputs(inputs): return inputs.count("-i")
+    print(f"wrote {file} ({gf} frames, {total:.3f}s) and {os.path.basename(mapf)}; drew {drawn} of {len(shots)} shots" + (", the rest were unchanged" if drawn < len(shots) else ""))
 
 def write_wav(path, a):
     # float32 WAV through ffmpeg (stdlib wave is int only)
@@ -519,13 +594,15 @@ def swap(otio_path, cut_in, cut_out, w_in, w_out, xfade=0.004, gain=1.0, roomton
 def show(otio_path):
     tl = otio.adapters.read_from_file(otio_path)
     for trk in tl.tracks:
+        k = 0
         for kind, it, pos, dur, head, tail in items(trk):
             if kind == "gap": print(f"{trk.name}  {pos:9.4f}  gap {dur:.4f}"); continue
             s = sec(it.source_range.start_time); m = it.metadata.get(NS, {})
             extra = " ".join(f"{k}={json.dumps(plain(v))}" for k, v in m.items())
             x = f" xfade-in {head*2*1000:.0f}ms" if head else ""
             x += f" xfade-out {tail*2*1000:.0f}ms" if tail else ""
-            print(f"{trk.name}  {pos:9.4f}  {hms(s)} ({s:.6f}) +{dur:.6f}{x}  {extra}")
+            k += trk.name == "V1"
+            print(f"{trk.name}  {pos:9.4f}  {f'shot {k}  ' if trk.name == 'V1' else repr(it.name) + '  ' if trk.name != 'A1' else ''}{hms(s)} ({s:.6f}) +{dur:.6f}{x}  {extra}")
 
 # ---------------------------------------------------------------- CLI
 def opt(args, name, default=None, flag=False):
@@ -540,10 +617,13 @@ def main():
     if not a: sys.exit(__doc__)
     cmd = a.pop(0)
     if cmd == "from-ranges":
-        out = opt(a, "--out"); legacy = opt(a, "--legacy-rounding", flag=True); date, slug, ranges, crop = a
+        fresh = opt(a, "--start-over", flag=True); out = opt(a, "--out"); legacy = opt(a, "--legacy-rounding", flag=True); date, slug, ranges, crop = a
         tl = from_ranges(date, slug, ranges, crop, out, legacy)
         out = out or os.path.join(clip_dir(date, slug), "timeline.otio")
-        os.makedirs(os.path.dirname(out), exist_ok=True)
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        old = otio.adapters.read_from_file(out) if os.path.exists(out) and not fresh else None      # keep hold of it: its tracks go empty once it's let go
+        if old and any(t.name not in ("V1", "A1") and len(t) for t in old.tracks):
+            sys.exit("this timeline has sounds, pictures or captions attached, and from-ranges would throw them away.\nChange it with trim / insert / remove / move instead (or --start-over if you mean it)")
         otio.adapters.write_to_file(tl, out, indent=1); print(f"wrote {out}")
     elif cmd == "swap":
         xf = float(opt(a, "--xfade", 0.004)); g = float(opt(a, "--gain", 1.0)); rt = opt(a, "--roomtone")
@@ -551,11 +631,15 @@ def main():
         f, ci, co, wi, wo = a
         swap(f, secs(ci), secs(co), secs(wi), secs(wo), xf, g, secs(rt) if rt else None, lab)
     elif cmd == "render":
-        wide = opt(a, "--wide", flag=True); out = opt(a, "--out"); why = opt(a, "--why", "")
-        render(a[0], a[1], wide, out, why)
+        wide = opt(a, "--wide", flag=True); out = opt(a, "--out"); why = opt(a, "--why", ""); draft = opt(a, "--draft", flag=True)
+        render(a[0], a[1], wide, out, why, draft)
     elif cmd == "crop": set_crops(a[0], a[1])
     elif cmd == "show": show(a[0])
-    else: sys.exit(__doc__)
+    else:
+        import layers
+        if cmd not in layers.COMMANDS: sys.exit(__doc__)
+        layers.edit(cmd, a)
 
 if __name__ == "__main__":
+    sys.modules["timeline"] = sys.modules["__main__"]      # layers.py imports this file: one copy, not two
     main()

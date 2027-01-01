@@ -27,7 +27,7 @@ On every fine cut, before normalizing: `tools/.venv-align/bin/python tools/isola
 
 ## Steps
 
-1. **Measure:** `tools/normalize-audio.py <clip>/final.mp4 --dry-run`. It prints the peak level and
+1. **Measure:** `tools/normalize-audio.py <clip>/clean.mp4 --dry-run`. It prints the peak level and
    *where* the peak is.
 2. **Check the peak is the speaker's voice.** On a bike, the loudest moment can be a wind gust, a bump, a
    handlebar knock or a passing truck. Normalizing to that leaves the voice too quiet.
@@ -38,8 +38,8 @@ On every fine cut, before normalizing: `tools/.venv-align/bin/python tools/isola
    - Listen to or transcribe the spot when unsure.
    - If the peak is noise, fix that first (trim or move the cut, or duck that moment) and tell the creator. Don't just normalize.
    - If the peak is a sound the clip wants, keep it, and report the voice's own peak too (measured outside that moment).
-3. **Normalize:** `tools/normalize-audio.py <clip>/final.mp4`. The video stream is copied untouched,
-   the audio is re-encoded once (AAC 192k), and the file is replaced.
+3. **Normalize:** `render-check.py --finish` does it, last, every time it makes `final.mp4`. Only a file made some other way needs `tools/normalize-audio.py <file>`.
+   **Any other sound fix goes on the timeline** (`timeline.py sound` / `add-sound`; an isolated voice as a `--file` on the recording's own clock). A fix made to a rendered file is lost at the next `--finish`.
 4. **Check:**
    - The reported "after" peak should be just under 0 dB, never over.
    - `tools/frame-check.py` should report no repeated frames.

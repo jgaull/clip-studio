@@ -41,10 +41,12 @@ In: `script.md`. Out: `coverage.md` in the clip folder, and a status per beat in
    Once recorded, cut them in like any take and note them in `edit.txt`. Leave the placeholder as a gap on A1.
 2. Map each take with `tools/phrases.py`, then run `tools/beats.py` over it and place every out point as in "Cut on the beat" below.
    `tools/words.py` and "Exact cut points" in clips-fine-cut keep the words whole.
+   **Never build a line from separate moments until the writer has approved its exact words.**
 3. Render 16:9 from a timeline, not make-select.sh, which leaves a tiny hole in the sound at every join: `tools/timeline.py from-ranges <date> <slug> "<ranges>" wide`, then
-   `tools/timeline.py render <project>/work/<slug>/timeline.otio tight-16x9 --wide --why "..."`.
-4. **Run the technical check** (README, "Technical check") and fix what it finds, on this render and every later one. Then send the transcript (sounds marked) and a contact
-   sheet for the writer's **tighten pass**, make those cuts, repeat the technical check, then send it for the **story check**. The creator doesn't see a cut that hasn't had both.
+   `tools/render-check.py <date> <slug> --draft <scratchpad>/draft.mp4 --wide`. Send its transcript (sounds marked) and a contact sheet for the writer's **tighten pass**, make those
+   cuts, draft again, then send it for the **story check**.
+4. **Once the story passes, render for real:** `tools/render-check.py <date> <slug> tight-16x9 --wide --why "..."` renders and runs the technical check (README, "Technical check"). Fix what it
+   finds. If a fix moves words, the writer reads the new transcript. The creator doesn't see a cut that hasn't had all three.
 5. Return the render, ranges, technical check results and B-roll ideas, and name any join that isn't on a beat and why. If a line plays worse than it read, propose the change to the writer.
 6. **🛑 The creator reviews the story** (via the producer). Loop until approved, then clips-fine-cut.
 

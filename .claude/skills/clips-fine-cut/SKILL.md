@@ -11,7 +11,7 @@ step of it. (Skip this if you're a sub-agent the producer briefed for this step.
 **The brand wins.** `<brand>` below means `brands/<the brand in use>/`. Read `<brand>/brand.md` and `<brand>/notes/fine-cut.md`
 (if it exists) before starting. Where they differ from this file, follow them. Technical details are in `tools/README.md`.
 
-Output: final ranges and a verified 16:9 render (`tight-16x9`), ready for clips-vertical. Read the README's "Audio clock" and "Checks every render gets".
+Output: a verified `timeline.otio` with everything in the clip on it, ready for clips-vertical. Read the README's "Audio clock" and "Checks every render gets".
 The numbers here are starting points. A brand's notes hold the ones its creator has approved.
 
 ## Hone the story
@@ -47,7 +47,9 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
   (README, "Picture check"). If someone in it seems to be talking, replace the shot. Nothing better in the footage? Tell the producer.
 - **Narration over continuous video.** Off camera, splice the voice but lay it over one unbroken shot: first piece `A-B@V`, the rest
   `A-B@+`. Pick a stretch the vertical crop can follow with one pan.
-- **Cut away to what's being talked about, on the key word**, ideally with something happening in it. The action completes
+- **Show it at the exact moment they say it.** When the speaker isn't on screen (B-roll, a J-cut, narration over other footage), the picture changes on the key word: a line
+  about dancing shows the dancing on "dance", not a beat before or after. Find the word with `tools/words.py`, then check the frame on it. If the thing makes a sound that matters
+  (the music they're dancing to), we hear it, in time with the picture. Best with something happening in the shot. The action completes
   inside the cutaway: if it's cut off, start the footage a few tenths later. Don't leave a good shot early. On a parked shot, the empty side of the frame is ready-made B-roll (`tools/motion-scan.py` finds events).
 - **Find shots with `tools/visual.py find <date> "<query>"`** (README, "Picture search") before sampling frames by eye. Add `-closeup` to keep the
   speaker out, but still check every frame of the shot for them: the scan misses some faces. Look at the sheet, then check real frames of the ones you'd use: does it show the key word, can the vertical crop hold it, is
@@ -57,10 +59,11 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 - **Don't let B-roll imply something about real people.** Over a sensitive line, stay on the speaker.
 - **J-cuts** (the next sound starts under the old picture) **and L-cuts** (the old sound runs over the new picture) smooth joins, especially coming back from B-roll.
 - Check B-roll frames for stray hands or bodies at the edge.
+- **On-screen titles are a last resort:** only for something the story can't work without that no line, shot or sound in the recording can give. Captions of what's said don't count.
 
 ## Layout, when the recording is a screen with a camera box (games, tutorials)
 **You choose the shot, cut by cut: whatever best tells the story at that moment.** There's no standard layout, position or split. What you have to work with:
-- any part of the frame blown up to fill the video: the person's face for a reaction, one corner of the game, a message on the screen (`zoom`)
+- any part of the frame blown up to fill the video: the person's face for a reaction, one corner of the game, a message on the screen (`zoom`). Going in close and back out works well when it follows the story
 - the usual full-height crop
 - two or more parts, one above the other, in any order and share (`stack`)
 These are options, not a checklist. If the story wants a shot the tools can't make, tell the producer instead of settling for the nearest one.
@@ -69,10 +72,11 @@ Pass each shot's choice to clips-vertical: what's in the frame, how it's arrange
 
 ## Verify, then hand off
 1. `tools/timeline.py from-ranges <date> <slug> "<ranges>" wide`, then
-   `tools/timeline.py render <project>/work/<slug>/timeline.otio tight-16x9 --wide --why "..."` (README, "Timelines"). The timeline is
+   `tools/render-check.py <date> <slug> --draft <scratchpad>/draft.mp4 --wide` for the tighten pass and story check. When those pass,
+   go on to clips-vertical; the fine cut has no 16:9 render of its own. The timeline is
    the edit from here on: word swaps, room tone and extra audio layers go into it, never onto a rendered file. Log every command in edit.txt.
-2. **The technical check** (README, "Technical check"), all of it, even though the rough cut passed: every new join is a new chance to clip a word.
-3. `tools/sync-segments.py`: on-camera segments within about a frame; re-measure low-confidence readings.
+2. **Settle the technical check** (`render-check.py --finish` runs it), all of it, even though the rough cut passed: every new join is a new chance to clip a word.
+3. Lip sync: `--finish` checks every frame. If it flags a shot, or a viewer says it looks off, measure it with `tools/sync-segments.py` on a 16:9 render.
 4. A contact sheet across each cutaway.
 5. Hand to clips-vertical with the ranges and a note per segment of who or what is in frame and where it moves, and
    for a screen recording, the layout you chose for each shot. Then straight on to polish: the creator sees the finished vertical.

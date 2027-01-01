@@ -56,8 +56,9 @@ the producer what's wrong rather than switching to a different layout yourself.
 1. For each segment, look at frames from its start, middle and end with a labelled x grid. For big camera drift, track the
    head every 0.75 s. Pick x0 and x1.
 2. `tools/timeline.py crop <project>/work/<slug>/timeline.otio "<x0>x1;…>"` (one entry per V1 clip), then
-   `tools/timeline.py render <…>/timeline.otio final --why "..."`. It writes `final.mp4` and `final.map.tsv`. Log both in edit.txt.
+   `tools/render-check.py <date> <slug> --draft <scratchpad>/draft.mp4` to look at the framing. Once it's right, and the captions and sound are on the timeline,
+   `tools/render-check.py <date> <slug> --finish --why "..."` makes `final.mp4` and `final.map.tsv` and runs every check.
+   **A picture laid over a shot** (a pop-up, another moment of the screen) is `timeline.py add-picture`, never a pass over the rendered file.
 3. Contact sheet of the vertical with the thirds grid, several frames per shot
    (`tools/contact-sheet.sh final.mp4 out.jpg 8 null 162 288 <times…>`). Eyes near the top third, nothing important cut off, horizon. Then go shot by shot for nose room alone: draw a line down the centre of the frame (`drawbox`), and check the nose is on the correct side of it. Re-render until right.
-4. `tools/frame-check.py`, transcribe the words, and confirm the length matches the 16:9 render.
-5. `tight-16x9.mp4` goes to the Trash only after previews are made.
+4. Settle every flag the check raised, and confirm the length is what you expect.

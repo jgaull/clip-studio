@@ -33,13 +33,14 @@ creator has seen a finished cut, and don't hold the cut up for it. A sub-agent r
 2. **Proofread every caption against the audio.** Whisper gets names, places, slang and coined words wrong. **Give the creator a short list of doubtful words with their
    times**; once they've heard a word, their ear wins. Write a guest's name the way they write it on their own page. Keep "wanna"/"gonna" as said. Re-break
    captions that split mid-phrase (word times: transcribe that stretch with `-ml 1 -sow -oj`). Nothing on screen during laughs or silences.
-3. **Burn:** `tools/subtitles.py burn <clean.mp4> <caps.txt> <out.mp4>`. Always onto the **clean** render, never an already-subtitled one.
-4. **Check:** frames of the longest captions (line count, margins, inside the safe area), then `tools/frame-check.py`. The first
+3. **Put them on the timeline:** `tools/timeline.py captions <timeline.otio> <caps.txt>`, then `tools/render-check.py <date> <slug> --finish` burns them onto the clean render. Each
+   caption is attached to its words, so a later cut moves it. Settle any it says lost words.
+4. **Check:** frames of the longest captions (line count, margins, inside the safe area), and the flags `--finish` raised. The first
    time with a font, check it's really that font: a missing one is silently replaced.
-5. **Install:** the clean `final.mp4` goes to the Trash (it can be re-rendered), the subtitled file takes its place, and `edit.txt` gets a
+5. **Install:** the clean render, blur included, stays as `clean.mp4` until the clip is approved, then goes to the Trash. The subtitled file takes its place, and `edit.txt` gets a
    `[subtitles]` block listing every caption with its times.
 6. **Preview** by republishing the review page with this clip's version as `fine cut vN` (README, "Previews"), each video under 32 MB.
 
 ## Redoing a subtitled clip
-Re-render the clean version from `timeline.otio`, redo any blur, burn again from the `[subtitles]` block, and run clips-audio on the
-new file. Don't run clips-audio twice on one file.
+Change the cut or the caption on the timeline and run `tools/render-check.py <date> <slug> --finish`. It starts from the timeline every time: picture, blurs, captions, loudness, checks.
+A clip finished before 2026-12-31 has its captions in `edit.txt`'s `[subtitles]` block: put them on the timeline first.

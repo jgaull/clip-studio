@@ -18,6 +18,8 @@ the space left on each side.
 Two optional keys: highlight "#RRGGBB" puts a box behind each word as it's spoken, and words_per_caption shows
 that many words at a time (split at burn, so the captions file stays in whole phrases). Either one times the
 words with the aligner (tools/.venv-align).
+Three more optional keys: glow "#RRGGBB" puts a soft glow behind the letters, glow_size is how far it reaches (default 24),
+and thicken makes thin letters bolder by that many pixels a side.
 A font file in brands/<brand>/fonts/ is used without installing it. burn stops if the font can't be found.
 Needs an ffmpeg built with libass: the default one (Homebrew ffmpeg-full) has it.
 """
@@ -29,8 +31,16 @@ def ass_color(h):   # "#RRGGBB" -> ASS &H00BBGGRR
     h = h.lstrip("#"); return f"&H00{h[4:6]}{h[2:4]}{h[0:2]}".upper()
 CAP = brand_config()["captions"]
 STYLE = (f"Style: BC,{CAP['font']},{CAP['size']},{ass_color(CAP['color'])},{ass_color(CAP['color'])},"
-         f"{ass_color(CAP['outline_color'])},{ass_color(CAP['shadow_color'])},"
-         f"0,0,0,0,100,100,0,0,1,{CAP['outline']},{CAP['shadow']},5,{CAP['margin']},{CAP['margin']},0,1")
+         f"{ass_color(CAP['color'] if CAP.get('thicken') else CAP['outline_color'])},{ass_color(CAP['shadow_color'])},"
+         f"0,0,0,0,100,100,0,0,1,{CAP.get('thicken') or CAP['outline']},{CAP['shadow']},5,{CAP['margin']},{CAP['margin']},0,1")
+def glow_layers(event):
+    """The layers behind a caption line for a brand with a glow: a wide one, a tight one, and a dark edge that keeps it readable."""
+    if not CAP.get("glow"): return []
+    g, n, k = ass_color(CAP["glow"])[4:], CAP.get("glow_size", 24), CAP.get("thicken", 0)
+    _, start, end, *_, text = event.split(",", 9)
+    look = lambda c, bord, blur: r"{\1c&H%s&\3c&H%s&\bord%g\blur%g\shad0}" % (c, c, bord + k, blur)
+    return [f"Dialogue: 0,{start},{end},BC,,0,0,0,,{t}{text}" for t in
+            (look(g, n * .4, n * .6), look(g, n * .12, n * .22), look(ass_color(CAP["outline_color"])[4:], 2, 1.5))]
 POS = r"{\pos(%d,%d)}" % (CAP["x"], CAP["y"])
 POS_TAG = r"\{\\pos\([^)]*\)\}"     # one caption can sit elsewhere: start its text with {\pos(540,270)}, to keep a sign in the picture readable
 def place(text): return "" if re.search(POS_TAG, text) else POS
@@ -166,7 +176,8 @@ def burn(clean, captions, out):
             f.write("\n".join(spoken_events(clean, [(float(a), float(b), t) for a, b, t in (l.split(" ", 2) for l in lines)])) + "\n")
         for l in ([] if spoken else lines):
             a, b, text = l.split(" ", 2)
-            f.write(f"Dialogue: 0,{ts(float(a))},{ts(float(b))},BC,,0,0,0,,{place(text)}{text}\n")
+            event = f"Dialogue: 1,{ts(float(a))},{ts(float(b))},BC,,0,0,0,,{place(text)}{text}"
+            f.write("\n".join(glow_layers(event) + [event]) + "\n")
     # a brand can carry its own font files in brands/<brand>/fonts/, so nobody has to install them; copied next to
     # subs.ass because a path with spaces or quotes breaks ffmpeg's filter syntax
     vf = f"subtitles={ass}"; fonts = os.path.join(brand_config()["home"], "fonts")

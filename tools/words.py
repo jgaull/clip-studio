@@ -21,7 +21,7 @@ How (tested 2026-12-16 on 7 joins, see README "Word timing"):
 Measures the recording's own audio (as make-select.sh cuts it); falls back to audio.wav if raw/ is absent.
 """
 import subprocess, struct, math, sys, os, json, tempfile
-sys.path.insert(0, os.path.dirname(__file__)); from _common import *
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from _common import *; import _cache
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 VPY = os.path.join(TOOLS, ".venv-align", "bin", "python")
 
@@ -60,6 +60,8 @@ def measure(date, S, E):
     tmp = tempfile.mkdtemp(prefix="clip-words-"); C = os.path.join(tmp, "c.wav")
     try: src, note = source(date), "recording"
     except SystemExit: src, note = os.path.join(work_dir(date), "audio.wav"), "audio.wav (no recording in raw/)"
+    saved = _cache.key("words 1", _cache.file_id(src), f"{S:.3f}", f"{E:.3f}", _cache.file_id(MODEL), _cache.code("words.py", "align.py"))
+    if (old := _cache.get("words", saved)): return old
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{S:.3f}", "-i", src, "-t", f"{E - S:.3f}", "-vn",
                     "-af", "aresample=async=1:first_pts=0", "-ac", "1", "-ar", "16000", C], check=True)
     t = subprocess.run([whisper(), "-m", MODEL, "-f", C, "-l", "en", "-np", "-nt"], capture_output=True, text=True).stdout
@@ -70,7 +72,9 @@ def measure(date, S, E):
     r = subprocess.run([VPY, os.path.join(TOOLS, "align.py"), C, text], capture_output=True, text=True, env=env)
     if r.returncode: sys.exit("align.py failed:\n" + r.stderr[-2000:])
     lo, hi = bands(C); words = edges(json.loads(r.stdout), lo, hi)
-    return {"words": words, "text": text, "note": note, "lo": lo, "floor": sorted(lo)[len(lo) // 10]}
+    out = {"words": words, "text": text, "note": note, "lo": lo, "floor": sorted(lo)[len(lo) // 10]}
+    if text: _cache.put("words", saved, out)      # no words can mean whisper failed: try again next time
+    return out
 
 def gap_sound(lo, floor, a, b):
     """Seconds of sound in a gap between words that isn't silent: a "beep beep", "um", "ooh" or laugh the transcriber left out.

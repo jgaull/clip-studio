@@ -29,12 +29,13 @@ WANTS           what they're after
 IN THE WAY      what stops them
 TURN            what changes, and the moment it happens (small is fine: someone gets encouraged)
 ENDING          how it's settled, and the last thing we see or hear ("How does it end?", below)
-VIEWER NEEDS    who they are, what they do or made, how these people know each other, where we are
+VIEWER NEEDS    what must they already know for the turn and the ending to make sense? Who, what they do or made, how they know each other, where we are, what happened before
 NOT ABOUT       good material that belongs to another story
 ```
 
 - **Fill it from the footage.** If TURN or ENDING is empty, there's no clip yet: tell the producer now, not after a cut.
-- **VIEWER NEEDS is a checklist.** Each item gets a beat, a picture or a caption in the first script. Find out names, handles and how
+- **VIEWER NEEDS: work backwards from each key line.** Ask "what does the viewer need to know to understand this?", then ask it again of the answer. "We lost twice" needs two games,
+  so we see both start. Each item gets a line, a picture or a sound in the first script; an on-screen title only as a last resort (clips-fine-cut, "B-roll and cutaways"). Find out names, handles and how
   they met now. Missing introductions are the most common reason a cut comes back.
 - **Jokes** use SETUP, THE ASSUMPTION, THE PUNCH, ENDING and VIEWER NEEDS. **How-tos** use QUESTION, ANSWER, WHY BELIEVE IT, ENDING and VIEWER NEEDS.
 - **Every beat serves the card.** A beautiful line that serves NOT ABOUT stays out.
@@ -107,6 +108,7 @@ Do it on the rendered cut, not only on paper: lines that read well turn out to b
 before the creator first sees it, and again on the fine cut. A writer who didn't make the cut does it, looking for **what can go**.
 
 1. **Check the cut against the story card.** Is anything a stranger needs missing? Add it first, as briefly as you can. Then start removing.
+   Trimming is where context gets lost: a VIEWER NEEDS item can be shortened, never dropped.
 2. **List every shot** with one phrase: what does the viewer learn or feel here that they didn't a moment ago? No phrase, no shot.
    **Watch where each shot ends.** It should end as the speaker moves on, not as the last word stops. Name any shot that feels clipped or held too long, any
    cut that splits one beat in two, and any reaction that was cut off. Some joins can't sit on a beat, because the story needed a line the speaker ran straight through; the editor lists those.
@@ -125,7 +127,7 @@ before the creator first sees it, and again on the fine cut. A writer who didn't
 Before the creator sees any version, a writer who didn't make the cut checks **what's on screen now**. This is not a defence of
 old lines: cutting is good, and no cut has to be justified.
 
-1. **Cold read.** Read only the transcript of the *rendered* clip, with sounds marked, before the script. In one sentence, what's the story? Where would a stranger be lost? Any half-sentence, unanswered question, or "it" with nothing named? Do we know who each person is before we're asked to care?
+1. **Cold read.** Read only the transcript of the *rendered* clip, with sounds marked, before the script. In one sentence, what's the story? Where would a stranger be lost? Any half-sentence or unanswered question? For every "she", "they", "it", "that" and "you", say who or what it is, from the clip alone. Do we know who each person is before we're asked to care?
 2. **Name what this story can't work without**: usually two to four things, such as the setup, the turn, the punch, a reaction, a sound.
 3. **Check each one is there**, and that a stranger would catch it: whole, audible, visible, in the right place. Does everything else serve the story? If not, cut more.
 4. **Test words against pictures** on a contact sheet: does the claim match what's shown?
@@ -139,9 +141,11 @@ old lines: cutting is good, and no cut has to be justified.
 - **Know the creator's point first.** For a clip that argues or explains, write it in one sentence. If the recording doesn't state it clearly, the producer asks; don't fill the gap from articles.
 - **One idea per video.** If you can't say it in one sentence, it's two videos, or none.
 - **Every line earns its place.** Extra material hurts understanding as well as pace (Mayer's coherence principle).
-- **Define before you refer.** Name the thing before any "it" or "this".
+- **Define before you refer.** Say or show who or what it is before any "she", "they", "you", "it" or "that".
 - **Set up the character before their story.** Who is this, what do they do, and what does it look or sound like? A stranger must know that before a struggle, an opinion or a payoff. Only the hook may come first, and then the introduction follows it at once.
 - **Beware the curse of knowledge.** The creator knows this subject; the stranger scrolling past doesn't.
+- **Approve the exact words of any line put together from separate moments**, a hook above all, before the editor builds it. Write it out as it will be heard and read it cold: is it good
+  English, does it say what you mean, and did they mean it too? The producer doesn't make one up in a brief.
 - **Each beat once, each line once**, in its best take. The one exception is a joke's hook line (`hooks`). Out of order is fine, and so is merging two moments that make the same point.
   **Reordering mustn't change what someone meant.** If a line will now answer something it didn't answer live, it must still be fair to them; tell the producer, who tells the creator.
 - **Real words only.** Quote the transcript or label a pickup.

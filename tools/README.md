@@ -90,6 +90,8 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `phrases.py <date> <start> <dur> [min_gap]` | Phrase map: each phrase transcribed from its own audio, with the gaps between them. Use it to plan the cut. |
 | `words.py <date> <start> <end>` | Each word's real start and end (forced alignment + loudness), and the gaps between. Cut on these. Flags gaps that hold sound (beeps, ums, laughs) and prints the whole-stream transcript lines for the window. See "Word timing". |
 | `split-crop.py <timeline.otio> <recording> '<json>'` | Several crop moves inside one shot, e.g. panning between two people. JSON: `{"seg":[[t_end or null,x0,x1],...]}`, seg from 1, t_end in stream seconds. Run with `tools/.venv-align/bin/python`, then `timeline.py render`. |
+| `render-check.py <date> <slug> --finish`, `<kind> [--wide]`, `--file <video>` or `--draft <video>` | **Use this for every render.** Renders and runs the whole technical check, overlapping everything that can. See "Technical check". |
+| `screen-text.py <date> "<ranges>" [--area x,y,w,h]` | Reads what's written on the screen (chat, typed replies, pop-ups) around moments you're using. Never the whole recording. Local. |
 | `hitch-check.py <date> <slug> [render]` | Finds audio hitches in a render: holes in the sound, and joins where the background jumps. Run with `tools/.venv-align/bin/python`. See "Hitch check". |
 | `join-check.py <date> <slug or "ranges"> [--pics <dir>]` | Finds audio cuts that land inside a sound: clipped words and leftover scraps. Run with `tools/.venv-align/bin/python`. See "Join check". |
 | `picture-check.py <date> <slug> [--sheet <file.png>]` | Lists every shot whose picture and sound come from different moments, with frames to look at. Run with `tools/.venv-align/bin/python`. See "Picture check". |
@@ -189,6 +191,21 @@ renderer (`tools/timeline.py render`) draws it with make-select.sh's code paths:
 Python: `tools/.venv-align` has `opentimelineio`; timeline.py switches to that venv itself.
 There is no Premiere export: OTIO is just our own working format.
 
+**Change a cut on the timeline; never rebuild it** (2026-12-31, `layers.py`). Everything in the clip goes on the timeline: added sounds and voices (A2+), added pictures (V2+), captions, and the
+blurs it needs. Each is attached to a shot, captions to their words, so changing one shot moves everything after it.
+```
+tools/timeline.py trim <timeline.otio> 4 --in 1:22:56.4 [--out T]        # also: insert, remove, move, sound (run timeline.py alone for all of them)
+tools/timeline.py add-sound <timeline.otio> --name "computer voice" --on 7 --for 3.28 --file voice/line-1.wav --db 2
+tools/timeline.py add-picture <timeline.otio> --name "game below" --on 1 --until 2 --from 1:16:39.84 --show 606,212,675,600 --put 0,960,1080,960
+tools/timeline.py captions <timeline.otio> captions.txt                 # attaches them; without a file, prints them as they are now
+```
+- **No script with times typed into it, and no picture or sound added to a rendered file.** Those have to be redone by hand at every change. If the timeline can't do something, add it to the tool.
+- `from-ranges` is for the first cut only. It refuses to overwrite a timeline that has things attached.
+- **Settle every `LOOK` line an edit prints**: a voice that now runs over the next shot, a caption that lost some of its words, something removed with its shot.
+- `--on <shot> --at -0.3` starts something 0.3 s before its shot, for sound leading into a join. `--until <shot>` stretches with the cut; `--for` keeps its length, which a spoken line needs.
+- Older timelines get attachments at their first edit, by the join each sound covers or leads into. Check with `show`; fix one with `attach`. Each edit keeps the version before it as `timeline.prev.otio`.
+- Added pictures show in the vertical only. Blurs don't reach inside them: plateblur.py names any it skipped, so look there yourself.
+
 **Format** (readable JSON; `tools/timeline.py show` prints it one line per item):
 - One media reference: the stream recording, as a URL relative to the .otio (`../raw/<recording>.mp4`).
   Every `source_range` is **stream time** at rate 30 (value = seconds × 30, fractional where needed:
@@ -214,20 +231,16 @@ There is no Premiere export: OTIO is just our own working format.
   - audio clip `gain` (linear, default 1), `fade_in` / `fade_out` (s, S-curve), `zero_cross` (default
     true: the clip's free edges start and stop at zero crossings with the 3 ms fade, make-select.sh item 7;
     edges with a transition are crossfaded instead).
-- Not in the timeline: plate blur (its own pass on the render, already in stream time through the map),
-  normalize and burned captions (render time on purpose: they belong to one render). Their commands
-  stay in `edit.txt`.
+- Blurs (`timeline.py blur`) and captions are on the timeline and applied by `render-check.py --finish`, which also sets the loudness. A `swap` comes after its shot is trimmed.
 
 **Commands:**
 ```
 tools/timeline.py from-ranges <date> <NN-slug> "<ranges>" "<crop or wide>"     # -> work/NN-slug/timeline.otio
 tools/timeline.py crop <timeline.otio> "x0>x1;x0>x1;..."                         # one per V1 clip, last repeats
 tools/timeline.py swap <timeline.otio> <cut_in> <cut_out> <with_in> <with_out> [--xfade 0.004] [--gain 1] [--roomtone <t>]
-tools/timeline.py render <timeline.otio> <kind> [--wide] [--why "..."]          # work/NN-slug/<kind>.mp4 + .map.tsv, logged in edit.txt
+tools/timeline.py render <timeline.otio> <kind> [--wide] [--draft] [--why "..."]          # work/NN-slug/<kind>.mp4 + .map.tsv, logged in edit.txt
 ```
-- Edit by changing the ranges and converting again (`from-ranges` overwrites `timeline.otio`, so redo any
-  `crop`/`swap` steps after it; they're logged in edit.txt), or with a short Python edit through
-  `opentimelineio` for anything the commands don't cover. Log every command in edit.txt.
+- Edit with the commands above. They log themselves in edit.txt; log any other command there yourself.
 - **Zoomed shots** (2026-12-31): a `crop` entry `zoom x,y,width` blows one part of the picture up to fill the video, e.g. `"zoom 1520,578,282"` for a face in a camera box. Its height is
   width x 16/9, so nothing is stretched, and it has to fit in the 1920x1080 frame. `x` can pan. Stored and mapped as a stack with one pane, so blurs follow it.
 - **Stacked shots** (2026-12-31), for a game or a screen with a camera box. In `crop`, any entry can be `stack <pane>|<pane>|...`, top to bottom, each `height:x,y,width`:
@@ -372,6 +385,21 @@ The first beat is the place to cut most of the time, not every time, and not eve
 
 Run on **every render anyone will review**, rough cuts included, and again after every change. Nothing goes out with an unsettled flag.
 
+**`tools/render-check.py` does the render and all of it in one command.** Don't run the pieces one after another, or wait on them in sleep loops.
+
+| When | Command |
+|---|---|
+| Judging the story on a version only we will see | `render-check.py <date> <slug> --draft <scratchpad>/draft.mp4 --wide` |
+| A rough cut (16:9) | `render-check.py <date> <slug> tight-16x9 --wide --why "..." --pics <scratchpad>/joins` |
+| **The fine cut**, and again after every change to it | `render-check.py <date> <slug> --finish --why "..." --pics <scratchpad>/joins` |
+| A video finished some other way | `render-check.py <date> <slug> --file <video.mp4>` |
+
+It exits 0 with nothing flagged, 1 with flags to look at, and 2 when something couldn't run, which means the clip is **not** checked. A draft is never shown to the creator and never
+counts as checked. `--finish` makes the vertical straight from the timeline: picture and layers, blurs, captions, loudness, checks. **A fine cut needs no 16:9 render.**
+Timed 2026-12-31 on a 32 s clip with 15 shots: 20 s from trimming a shot to the finished, checked file.
+
+What it runs, and what you still do yourself:
+
 1. `join-check.py`: no clipped words or scraps ("Join check").
 2. `hitch-check.py`: no holes or jumps in the background ("Hitch check").
 3. Transcribe the render and compare it with the script, word for word. This finds a wrong or missing word, or one kept twice. It can't clear a clipped
@@ -380,6 +408,14 @@ Run on **every render anyone will review**, rough cuts included, and again after
 
 Fix a flag, or explain it in `edit.txt`. "It's only the rough cut" is not an explanation. Sub-agents can't listen, so an explanation has to rest on what the picture or
 the numbers show. If they don't settle it, treat it as real.
+
+## Saved results
+
+The tools keep finished work in `~/Library/Caches/clip-studio/` and reuse it when nothing that went into it changed: transcriptions (`whisper-limited.py`), word edges (`words.py`),
+screen text, and each finished shot (`timeline.py render`, newest 8 GB). Results are filed by the sound or file, the settings and the tool, so a changed clip never gets an old answer.
+- **So redo only what changed.** One trimmed shot: run `render-check.py` again, and only that shot is drawn. A sound change draws nothing. A caption fix: change the caption on the timeline and run `--finish`.
+- `CLIP_NO_CACHE=1` in front of a command does everything from scratch. Deleting the folder is safe.
+- `render` draws each shot separately and joins them without re-encoding. Tested 2026-12-31 against the old way: same frames, same sound, same picture quality.
 
 ## Hitch check (hitch-check.py)
 
@@ -421,7 +457,7 @@ look at the sheet: scenery, a wave or someone listening is fine. Pictures laid o
 2. **Repeated frames:** `frame-check.py` should report none, except the holds make-select.sh notes over a
    dropped-frame gap in the source (the source freezes there too). To check a *source* stretch, the scan needs
    `-fps_mode passthrough`, or it gives false zeros.
-3. **Lip sync:** `picture-check.py` first, for shots that were never in sync. Then `sync-segments.py` on the 16:9 render. Expect 0–10 ms (picture slightly ahead, growing
+3. **Lip sync:** `picture-check.py` first, for shots that were never in sync. `render-check.py` compares every frame's time with its sound's. To measure a file itself, `sync-segments.py` on a 16:9 render. Expect 0–10 ms (picture slightly ahead, growing
    ~1 ms per second through a segment); over 20 ms means something is wrong. sync-check.py places source
    frames by their real timestamps since 2026-12-13; before that it counted k/30 from the seek point and read
    up to a frame high, which is where the "steady +33 ms" readings on clips 01 and 02 came from.

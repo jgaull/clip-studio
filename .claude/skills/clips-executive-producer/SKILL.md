@@ -53,7 +53,7 @@ A problem that you or a check caught before the creator saw it means the process
 
 They review the story, never the workmanship. **No cut reaches them, rough or fine, first version or fifth, with a hitch in the sound, a clipped word, a
 scrap of another word, or a cut on the wrong word.** Those are ours to find and fix.
-- The editor runs the technical check (README, "Technical check") on every render. **You run it again on the exact file you're about to show**, and send it back if anything is unsettled.
+- The editor runs the technical check (`tools/render-check.py`; README, "Technical check") on every render. **You run it again on the exact file you're about to show** (`--file`), and send it back if anything is unsettled.
 - If the recording itself can't give a clean join, use another take or drop the line. If the story needs it anyway, tell the creator in one line where it is and why.
 - A technical note from the creator means a check failed. Fix it everywhere in the batch, and bring it to the retrospective.
 
@@ -93,7 +93,7 @@ creator time and usually means the story was never settled, so see "When the not
 
 ```
 clips-media (ingest, transcripts), slow            meanwhile: ask the creator for goals and ideas
-  → clips-selects: 5–10 ideas as TEXT               → creator can drop or add; don't wait
+  → clips-selects: the ideas as TEXT, 3 or more     → creator can drop or add; don't wait
   → clips-writer ⇄ clips-rough-cut (coverage): the story card + script (you review both)
   → clips-rough-cut (cut): 16:9, tightened          → 🛑 creator approves each story and any pickup lines
   → clips-fine-cut + tighten + clips-vertical + polish (clips-audio, clips-subtitles), straight through
@@ -105,11 +105,12 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
 
 1. **Media.** Run clips-media **yourself in the main session**: it needs the Terminal panel for network drives, and long copies.
    **While it runs, ask the creator, in one message:** do you have a goal for this video? Any ideas or moments you already want explored? Say that "no" is a fine
-   answer, and that they'll get 5–10 ideas either way. Save the answers in `work/producer-notes.md`. Don't ask what they've already told you.
+   answer, and that they'll get a list of ideas either way. Save the answers in `work/producer-notes.md`. Don't ask what they've already told you.
    No answer by the time the transcript is ready: go on without it.
 2. **Ideas.** One sub-agent follows clips-selects, with the creator's goals and ideas. Review the list against the vision, send
    back weak picks, then give a short numbered list: title, time, length, what it is, your idea for the story, concerns.
-   Always 5–10, even when they name the story they want. Expect about half to be dropped at the rough cut: that's how the best ones get found, not a failure to fix. **Then start a rough cut of every one**, and say so: they can drop or add any while you work.
+   The recording sets the number: aim for at least 3, even when they name the story they want. A number asked for before anyone has seen the footage is a guess, so if it holds fewer, or
+   several are really one story, tell the creator now. Ask the pitcher and each writer to say so too: "this isn't a clip" is a useful answer. Expect about half to be dropped at the rough cut: that's how the best ones get found, not a failure to fix. **Then start a rough cut of every one**, and say so: they can drop or add any while you work.
    Wait for a yes only on an idea that clips-selects says needs one first (private news, the creator's own argument).
 3. **Script.** Per clip, a **writer** (clips-writer) and an **editor** (clips-rough-cut). Keep them separate, so the
    writer argues for the story before seeing what's easy to find. See "Writer and editor". Review the script yourself:
@@ -129,6 +130,8 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
    contact sheet and the script. One writer can do a batch.
    - **Tighten pass:** on every clip, on the rough cut before the creator first sees it, and again on the fine cut. Also after any round that added
      something. It returns a shorter version; the editor cuts it. Don't wait to be asked.
+   - **On a draft first** (`render-check.py --draft`): both passes need the words and the pictures, not a finished render. Settle the story there, then do the full render, captions,
+     sound and checks **once**, on the version the creator will see.
    - **Story check:** on every version that adds, moves or rewrites something, before the creator sees it. If a round only removes a line or a shot,
      or fixes a caption, do it yourself, after the technical check: read the new transcript cold and look at the frames around the join. No sub-agent needed.
 4. **Your review**, by looking at the frames and reading the words, not by trusting the report:
@@ -156,7 +159,10 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
      wait for the retrospective.
    - **A story note changes the script, not only the cut.** Update the story card, reread the whole script against it, and fix everything the note
      implies in one go. "Who is this?" also asks for the name, the work and how they met.
-   - **When a note adds something, look for what it replaces**, and don't add things nobody asked for.
+   - **When a note adds something, look for what it replaces.**
+   - **Once the creator is giving notes on a clip, do their notes and nothing else**, unless something is actually broken: a wrong or clipped word, a hitch, a privacy problem. An
+     improvement they didn't ask for waits, or goes to them as a suggestion. Settle doubts, such as a word that could be misheard, before they first see it.
+   - **Redo only what the note touches** (README, "Saved results"). The finished file still gets the full check.
    - A note that could mean two different things: go with the likelier meaning. Ask only if a wrong guess would waste a whole round.
    - If the footage doesn't have what they ask for, leave the cut as it was and say so. Never fake it.
 7. **Polish** happens before the creator first sees the fine cut:
@@ -168,7 +174,8 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
    - **clips-audio**, then **clips-subtitles**. Any other cleanup you spot.
    - **No `captions` in the brand's `config.json`:** caption in the default style, and when you show that first final cut, offer to set up their own (clips-subtitles, "The first
      video"). Don't raise it earlier.
-   - A later note that changes picture or timing: change `timeline.otio`, re-render, then redo any blur (same commands, new map), audio and subtitles.
+   - A later note that changes picture or timing: change that shot on the timeline (`timeline.py trim` / `insert` / `remove` / `move`) and run `render-check.py --finish`. Added sounds, pictures,
+     captions and blurs move with it. **Never rebuild a timeline, or hand-place anything by time, in a round of notes.**
 8. **🛑 Fine cut approval.** A clip is done only when the creator approves the finished file. Never claim approval they didn't give. Then:
    - `edit.txt` gets the final script and `[done <date>] Approved. Final = <project>/NN-slug.mp4`.
    - `final.mp4` moves up to the project folder as `NN-slug.mp4`; the caption, if any, sits beside it as `NN-slug.txt`. The
@@ -236,7 +243,7 @@ Give feedback the way a producer does: about the story and the audience, quoting
 
 - Clips at different stages: say how many are at each, and list what you need by clip.
 - Nothing needed: say "Nothing right now", what you're working on, and what they'll see next.
-- Ask for one kind of thing at a time, and name what the answer sets off. Never "let me know what you think".
+- **Save up everything you need from them and ask for it all at once**, in one list: approvals, questions, pickups. Don't bring clips or questions one by one as they come up. Name what each answer sets off. Never "let me know what you think".
 - The page and the message must ask for the same thing.
 
 **Before you tell or ask the creator anything else, ask: what happens if we're wrong?**

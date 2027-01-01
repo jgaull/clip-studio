@@ -1,6 +1,6 @@
 ---
 name: clips-selects
-description: "Read a recording's transcript and pitch 5–10 moments (counting any the creator suggested) worth making shorts from, as a text list with times and a description of each. Then set up a clip folder and raw select.mp4 for every one, because each becomes a rough cut unless the creator drops it. Use after clips-media and before clips-rough-cut."
+description: "Read a recording's transcript and pitch every moment (usually 3–10, counting any the creator suggested) worth making shorts from, as a text list with times and a description of each. Then set up a clip folder and raw select.mp4 for every one, because each becomes a rough cut unless the creator drops it. Use after clips-media and before clips-rough-cut."
 ---
 
 # Selects
@@ -13,7 +13,7 @@ step of it. (Skip this if you're a sub-agent the producer briefed for this step.
 
 **The deliverable is text:** a description of each candidate clip. **Every pitch becomes a rough cut**, so only pitch what's worth cutting.
 
-Done means: `<project>/work/pitches.md` with 5–10 pitches, a short version for the producer to send, and
+Done means: `<project>/work/pitches.md` with the pitches, a short version for the producer to send, and
 `<project>/work/NN-slug/` with `select.mp4` and `edit.txt` for each pitch the producer passed. (`<project>` is the
 `<date> <title>` folder in the brand's projects folder; `tools/brand.py show` prints where.)
 
@@ -36,8 +36,9 @@ moments that only work by giving away where someone on the stream lives or how t
 ## Steps
 
 1. **Read the whole `transcript.txt`.** Don't re-transcribe the gaps hunting for lines.
-2. **Read the creator's goals and ideas** (`work/producer-notes.md`) and find their suggestions first, then fill the list to **5–10 in total**, plus a few runners-up. Pitch the full
-   number even when they name the story they want.
+2. **Read the creator's goals and ideas** (`work/producer-notes.md`) and find their suggestions first, then add every other moment that holds up, plus a few runners-up. **The recording sets the number.** Aim for at least 3
+   and rarely more than 10, even when they name the story they want. Don't stretch to reach a number: if there are fewer than 3, say so.
+   **Then look across the list:** pitches with the same people and the same thread may be one story told in pieces. Pitch that one instead.
 3. **For each pitch, note:**
    - Title and slug (`02-short-name`), numbered in source order. The main range with a few seconds of handle, and its length.
    - **What the clip is:** two or three sentences, with its best quote. Genre, main character, turn or spine, hook line, and the line or face it ends on.
@@ -46,6 +47,8 @@ moments that only work by giving away where someone on the stream lives or how t
    - **Can the footage show it?** If the story is about something other than the person talking (a group, a place, an
      event), search for it now: `tools/visual.py find <date> "<query>"` (README, "Picture search"), then look at the sheet. List the
      shots by time for each key beat. **If a key beat has no usable shot, don't pitch the clip**, or pitch it as needing footage and say what's missing.
+   - **Is someone talking to a person we can't hear?** If they're answering typed words (a chat message, a game character, a text), read the screen around those lines now:
+     `tools/screen-text.py <date> "<range>"`. The other half of the conversation may be the story. Otherwise leave the screen for later.
    - **Who will it attract?** Safe, edgy or risky. A clip that invites a pile-on often never gets posted, so risky ones go in the
      runners-up with the reason, not in the list, unless the creator asked for it.
    - **What will a stranger ask?** Who is this, what's this place called, how did they meet? Find the answer in the recording, or ask with the pitch. If the clip
@@ -60,4 +63,5 @@ moments that only work by giving away where someone on the stream lives or how t
    - `tools/make-select.sh <date> NN-slug "<in>-<out>" <crop_x> "<why: the pitch in one line, with the best quote>"`.
      One continuous range with handles; nothing is cut yet.
    - Add to `edit.txt`: the pitch text and `[rough cut started <date>]`.
+   - If the recording shows a chat or other text, run `tools/screen-text.py` on this clip's range and save it as `screen.txt` in its folder, for the writer. Only the chosen clips, never the whole recording.
    - Mark any the creator drops as `[dropped <date>]` in `pitches.md`.

@@ -83,6 +83,7 @@ def legacy(K, B, mode, args):
 def from_source(K, B, mapfile):
     rows, stacks = [], {}
     for line in open(mapfile):
+        if line.startswith("# layer\t"): print("NOTE: not blurred inside the added picture", line.rstrip().split("\t", 1)[1], file=sys.stderr); continue
         if line.startswith("# stack\t"): _, seg, js = line.split("\t", 2); stacks[int(seg)] = json.loads(js); continue
         if line.startswith("#") or not line.strip(): continue
         fr, rt, seg, st, cx = line.split("\t")
