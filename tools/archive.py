@@ -84,7 +84,8 @@ def main():
     size1 = [f"{os.path.basename(f)}, {os.path.getsize(f):,} bytes" for f in raws]
     if not found and not keep and size1: where += "\nThe file we worked from: " + "; ".join(size1)
     if not found and not keep and last: where += f"\nIts last words are at {int(last // 3600)}:{int(last % 3600 // 60):02d}:{int(last % 60):02d}. If a new copy's times differ, shift every time in the edits by the difference."
-    with open(os.path.join(dst, "REBUILD.txt"), "w") as h: h.write(f"""{name}
+    note = os.path.join(dst, "REBUILD.txt")     # written beside the old one, then swapped in: a network drive can refuse to reopen it, which left it empty
+    with open(note + ".part", "w") as h: h.write(f"""{name}
 Brand: {c['brand']}. Archived {time.strftime('%Y-%m-%d')} with clip tools version {ver} ({url or 'local copy'}).
 
 FINISHED CLIPS: the videos in this folder. Everything used to make them is in work/<clip>/:
@@ -102,6 +103,7 @@ TO WORK ON IT AGAIN
 3. Change work/<clip>/timeline.otio and render it: tools/timeline.py render <timeline.otio> final --why "..."
    Then redo blur, sound and captions from edit.txt. A clip without a timeline.otio is rebuilt from the ranges in edit.txt.
 """)
+    os.replace(note + ".part", note)
     if bad: print("FAILED to copy: " + ", ".join(bad) + "\nSTATUS: FAILED (run it again: finished files are skipped)"); sys.exit(1)
     missing = [r for p, r in J if not same(p, os.path.join(dst, r))]
     if missing: sys.exit(f"STATUS: FAILED, missing or different on the drive: {missing[:5]}")
