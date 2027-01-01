@@ -37,6 +37,7 @@ one there is. `tools/brand.py list | show | check`.
       runs.json/.jpg/.txt      encoder runs found in a .ts, their pictures, and where the joins are (runs.py)
       process.log
       pitches.md               the text pitches, with the creator's decisions
+      time-rounds.json, time.json  the batch's rounds, and where its time went (time-report.py)
       NN-slug/                 one working folder per clip, approved or not: select.mp4, edit.txt, .map.tsv and
                                timeline.otio (the edit itself, the source of truth); while in progress also
                                final.mp4, script.md, coverage.md and intermediates.
@@ -104,6 +105,7 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `mumble.py <date or file> <start> <end> [--names "..."]` | One unclear moment, transcribed six ways, then it stops: what most tries agree on, both readings if they split, or UNCLEAR, plus a sound file to listen to. For names, handles and on-screen lines only. Run with `tools/.venv-align/bin/python`. |
 | `subtitles.py draft/burn` | Drafts captions from a clip's audio, then burns them in the brand's style, optionally a few words at a time with a box on the word being spoken (`words_per_caption`, `highlight`) (uses fonts in `brands/<brand>/fonts/`, stops if the font is missing; needs libass, which the default ffmpeg has). See clips-subtitles. |
 | `review-page.py <out_dir> ...` | Builds the review page: web copies of the videos, the page, and the line spoken at every moment, so each note names its line. |
+| `time-report.py draft/build <date>` | A page of charts showing where the time went on a batch: who was waited on, commands or thinking, each round, redone work. See "Time report". |
 | `contact-sheet.sh <video> <out.jpg> <cols> <vf> <w> <h> <t...>` | Tiles frames with a red thirds grid. For framing checks, B-roll hunting and picture quality. |
 | `plateblur.py <in> <out> "<track>" "<boxes>" src <map.tsv>` | For children's faces, and anything the creator specifically asks to blur; never licence plates or adults by default. Blurs with a hand-tracked box blur. Track and boxes are in **source (stream) time** and 16:9 source pixels; the render's `<kind>.map.tsv` (written by make-select.sh) places them on whatever frames show that picture, through the crop. A separate pass after make-select.sh: video re-encoded once, audio copied. Record the exact command in edit.txt; after a re-cut, re-run it unchanged with the new render's map. (Legacy `wide`/`vert` modes take render time: only for commands logged before 2026-12-16.) |
 | `sounds.py scan/top/at/find/mark <date> ...` | Non-speech sound detection (YAMNet, 521 AudioSet types) over audio.wav. Run with `tools/.venv/bin/python`. See "Sound detection". |
@@ -530,6 +532,24 @@ Each clip shows its stage, the question for this round, and three answers: appro
 
 - Test a changed template with `python3 -m http.server`: `file://` can't load the videos.
 - **Videos load through fetch → Blob URL**, which the template does. A plain `<video src>` showed nothing in the app's viewer, and base64 was too large.
+
+## Time report (time-report.py)
+
+Shows what makes a batch slow, as a page the creator can read. Run it in the producer's own session, at the retrospective:
+
+```bash
+tools/time-report.py draft <date>                       # -> work/time-rounds.json: read it, correct it
+tools/time-report.py build <date> <scratchpad>/time     # -> index.html, and work/time.json
+```
+
+- **Correct the draft before building.** It finds each round (the creator's message to the last page update that answers it) and each sub-agent's role by itself, but
+  can't know what you called a round. Name them as the creator knows them, delete the finals page and anything else that wasn't a round, and fill in any missing role.
+- A batch made in several sessions: `draft <date> --session <id> --session <id>`.
+- Publish `index.html` as a new artifact called "Clip editing time, <batch>". Each batch keeps its own page.
+- It compares with every batch, of any brand on this computer, that has a `work/time.json`. Rounds differ in size, so don't read much into small gaps.
+- It reads Claude Code's session records, which get deleted after a while: an old batch may not be possible.
+- "Waiting for a background job" is mostly renders started in the background. To say which, look at the commands.
+- For a question it doesn't answer, such as which clip was slowest, import its `Session` class rather than reading the records from scratch.
 
 ## Environment gotchas
 

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clip editing time</title>
+<meta name="claude:search" content="A dashboard of pie charts and bar charts showing where the time went while editing a batch of short video clips: who was being waited on, AI thinking versus commands running, minutes per round and redone work. Also: time breakdown, bottleneck report, performance.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5c5c5c,#a6a6a6);--line:light-dark(#dcdcdc,#3a3a3a);--band:light-dark(#f1f2f4,#212121);
+--ec:light-dark(#257de0,#338ced);--ea:light-dark(#f47230,#e76624);--w:light-dark(#00b894,#00a888);--p:light-dark(#f2a600,#d28e05);--g:light-dark(#b9bcc2,#5a5d63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(26px,3.6vw,48px) max(5vw,16px)}section>*,header>*{max-width:1160px;margin-inline:auto}
+section.alt{background:var(--band)}section.alt svg{--bg:var(--band)}
+h1{font-size:clamp(31px,4.6vw,50px);line-height:1.08;font-weight:600;margin-block:0 12px;text-wrap:balance}
+h2{font-size:clamp(21px,2.5vw,27px);line-height:1.2;font-weight:600;margin-block:0 6px;text-wrap:balance}
+p{margin-block:0 18px;color:var(--soft)}header{padding-bottom:0}header p{font-size:17px;margin-bottom:22px}section p{text-wrap:pretty}p>span{display:block;max-width:68ch}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 16px;border:1px solid var(--soft);border-radius:8px;background:none;color:var(--ink);font:500 16px Geist,system-ui,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--ec);outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 48px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.pie{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:22px;align-items:center}
+@media(max-width:480px){.pie{grid-template-columns:minmax(0,1fr)}.pie svg{max-width:230px;margin:auto}}
+svg{display:block;width:100%;height:auto}path,.seg2 i{transition:opacity .15s}path:hover{opacity:.78}
+text{fill:var(--ink);font:600 30px Geist,system-ui,sans-serif;text-anchor:middle}text.s{font-size:13px;font-weight:400;fill:var(--soft)}
+ul{list-style:none;margin:0;padding:0}.key li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.key b{font-weight:600;font-variant-numeric:tabular-nums}li i,.leg i{width:14px;height:14px;border-radius:3px;display:block}
+.leg{display:flex;flex-wrap:wrap;gap:6px 20px;margin-bottom:20px;font-size:15px}.leg span{display:flex;gap:8px;align-items:center}
+#pitch{grid-template-columns:minmax(150px,230px) minmax(0,300px)}@media(max-width:480px){#pitch{grid-template-columns:minmax(0,1fr)}}
+.small{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 20px}.small div{text-align:center;font-weight:500;line-height:1.3}.small svg{max-width:150px;margin:0 auto 8px}.small small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.bar{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 62px;gap:6px 14px;align-items:center;margin-bottom:12px}.bar b{font-weight:600;font-variant-numeric:tabular-nums}
+.seg2{display:flex;gap:2px;height:26px}.seg2 i{display:block;height:100%}.seg2 i:last-child{border-radius:0 4px 4px 0}.seg2 i:hover{opacity:.78}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr) 62px;margin-bottom:16px}.bar .seg2{grid-row:2;grid-column:1/3}}
+#tip{position:fixed;z-index:9;pointer-events:none;padding:7px 11px;border-radius:7px;background:var(--ink);color:var(--bg);font-size:14px;max-width:250px}[hidden]{display:none!important}
+details{margin-top:8px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:var(--soft)}
+@media(max-width:600px){table{min-width:560px}}
+</style>
+</head>
+<body>
+<!-- Filled in by tools/time-report.py build. Don't edit the numbers by hand. -->
+<header>
+<h1 id="h"></h1>
+<p><span id="sub"></span></p>
+<div class="seg" role="group" aria-label="What to include"><button id="b-notes" aria-pressed="true">Rounds of notes</button><button id="b-all" aria-pressed="false">Whole batch</button></div>
+</header>
+<section><div class="two">
+<div><h2>Who we were waiting on</h2><p id="n1"></p><div class="pie" id="who"></div></div>
+<div><h2>AI thinking or commands running</h2><p>All roles together.</p><div class="pie" id="ai"></div></div>
+</div></section>
+<section><h2>Each round as a pie</h2><p><span>The first round is always shown, but it only counts in the charts above when you pick Whole batch.</span></p><div class="leg"></div><div class="small" id="pies"></div></section>
+<section id="s-pitch"><h2>Pitching ideas</h2><p><span id="n2"></span></p><div class="pie" id="pitch"></div></section>
+<section><h2>How long each round took</h2><p><span>From the notes arriving to the page being updated. The first round starts once the ideas were ready.</span></p><div class="leg"></div><div id="rounds"></div></section>
+<section id="s-ed"><div class="two">
+<div><h2>What the editor's commands were doing</h2><p id="n3"></p><div id="kinds"></div></div>
+<div><h2>Work redone before you saw it</h2><p id="n4"></p><div class="leg" id="l2"></div><div id="redo"></div></div>
+</div></section>
+<section id="s-old"><h2>Compared with other batches</h2><p><span id="n5"></span></p><div id="old"></div></section>
+<section><h2>All the numbers</h2><p><span>In minutes. Measured from the session logs. When people worked in parallel, only the one holding things up is counted. Kinds of command are sorted by what each one mainly did, so those bars are approximate.</span></p>
+<div class="scroll"><table id="tb"></table></div></section>
+<div id="tip" hidden></div>
+<script>
+{
+const DATA=/*DATA*/null;
+const $=i=>document.getElementById(i),f=v=>v>0&&v<1?'<1':Math.round(v),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const K=[['ec',"Editor's commands"],['ea','Editor thinking'],['w','Writer'],['p','Producer']];
+const sum=a=>a.reduce((x,y)=>x+y,0),tip=(a,b)=>`data-t="${(a+': '+b).replace(/"/g,'&quot;').replace(/</g,'&lt;')}"`;
+// donut; parts = [colour, name, value]
+const pie=(parts,big,sub)=>{
+  const t=sum(parts.map(p=>p[2]));let a=-Math.PI/2;const P=(r,x)=>`${(100+r*Math.cos(x)).toFixed(2)} ${(100+r*Math.sin(x)).toFixed(2)}`;
+  return`<svg viewBox="0 0 200 200" role="img" aria-label="${parts.map(p=>p[1]+' '+Math.round(p[2]/t*100)+'%').join(', ').replace(/"/g,'')}">`+parts.filter(p=>p[2]>0).map(([c,n,v])=>{
+    const e=a+Math.min(v/t,.9999)*2*Math.PI,l=v/t>.5?1:0,d=`M${P(96,a)}A96 96 0 ${l} 1 ${P(96,e)}L${P(56,e)}A56 56 0 ${l} 0 ${P(56,a)}Z`;a=e;
+    return`<path d="${d}" fill="var(--${c})" stroke="var(--bg)" stroke-width="2.5" ${tip(n,f(v)+' min, '+Math.round(v/t*100)+'%')}/>`}).join('')+`<text x="100" y="${sub?104:111}">${big}</text>${sub?`<text class="s" x="100" y="124">${sub}</text>`:''}</svg>`};
+const key=(parts,t)=>'<ul class="key">'+parts.filter(p=>p[2]>0).map(([c,n,v])=>`<li><i style="background:var(--${c})"></i>${n}<b>${Math.round(v/t*100)}%</b></li>`).join('')+'</ul>';
+// rows = [name, [[colour, part name, value]...], label]
+const bars=(el,rows,max,u)=>$(el).innerHTML=rows.map(([n,ps,l])=>`<div class="bar"><span>${n}</span><div class="seg2">${ps.filter(p=>p[2]>0).map(([c,pn,v])=>`<i style="width:${v/max*100}%;background:var(--${c})" ${tip(pn,(u==='min'?f(v):v)+' '+u)}></i>`).join('')}</div><b>${l}</b></div>`).join('');
+const leg=a=>a.map(([c,n])=>`<span><i style="background:var(--${c})"></i>${n}</span>`).join('');
+const R=DATA.rounds.map(r=>({n:esc(r.name),v:r.parts,cmd:r.cmd,redone:r.redone,tot:sum(r.parts)})).filter(r=>r.tot>0);
+const min=v=>esc(f(v)+' min'),notes=R.length>1?R.slice(1):R,top=Math.max(...R.map(r=>r.tot));
+const draw=all=>{
+  const S=all?R:notes,tot=K.map((k,i)=>[...k,sum(S.map(r=>r.v[i]))]),t=sum(tot.map(x=>x[2])),c=sum(S.map(r=>r.cmd)),ed=tot[0][2]+tot[1][2],pc=Math.round(c/t*100);
+  $('b-all').setAttribute('aria-pressed',all);$('b-notes').setAttribute('aria-pressed',!all);
+  $('h').textContent=pc>=50?`${pc}% of the time is waiting for commands`:`${100-pc}% of the time is AI thinking`;
+  $('n1').textContent=(all?'Every round, ':'Rounds after the first, ')+Math.round(t)+' minutes.';
+  $('who').innerHTML=pie(tot,Math.round(ed/t*100)+'%','editor')+key(tot,t);
+  const q=[['ec','Commands running',c],['ea','AI thinking',t-c]];$('ai').innerHTML=pie(q,pc+'%','commands')+key(q,t);
+};
+$('sub').textContent=`Where the time went on ${DATA.title}. Importing the video and your review time are left out`+(DATA.pitching?', and pitching ideas has its own pie.':'.');
+document.querySelectorAll('.leg:not(#l2)').forEach(e=>e.innerHTML=leg(K));
+$('pies').innerHTML=R.map(r=>`<div>${pie(K.map((k,i)=>[...k,r.v[i]]),esc(f(r.tot)),'minutes')}${r.n}<small>${Math.round(r.cmd/r.tot*100)}% commands</small></div>`).join('');
+bars('rounds',R.map(r=>[r.n,K.map((k,i)=>[...k,r.v[i]]),min(r.tot)]),top,'min');
+if(DATA.pitching){const [c,a]=DATA.pitching,pt=[['ec','Commands running',c],['ea','AI thinking',a]];$('pitch').innerHTML=pie(pt,esc(f(c+a)),'minutes')+key(pt,c+a);
+  $('n2').textContent=`Going over the whole recording before any editing, ${Math.round(c+a)} minutes. This isn't counted in any other chart.`}else $('s-pitch').remove();
+const ec=sum(R.map(r=>r.v[0])),et=ec+sum(R.map(r=>r.v[1])),re=sum(R.map(r=>r.redone));
+if(DATA.kinds.length){
+  $('n3').textContent=`Whole batch, ${Math.round(ec)} minutes.`;
+  const ks=[...DATA.kinds].sort((a,b)=>b[1]-a[1]);bars('kinds',ks.map(([n,v])=>[n,[['ec',n,v]],min(v)]),ks[0][1],'min');
+  $('n4').textContent=`Editor time after a writer had checked the cut: ${Math.round(re)} of ${Math.round(et)} minutes.`;
+  $('l2').innerHTML=leg([['ea','Redone'],['g','Rest of the round']]);
+  const E=R.filter(r=>r.v[0]+r.v[1]>0);bars('redo',E.map(r=>[r.n,[['ea','Redone',r.redone],['g','Rest of the round',+(r.tot-r.redone).toFixed(1)]],r.redone?min(r.redone):'none']),Math.max(...E.map(r=>r.tot)),'min');
+}else $('s-ed').remove();
+if(DATA.typical&&DATA.earlier.length){
+  $('n5').textContent=`The typical length of a round after the first, counting only rounds of ${DATA.short} minutes or more. Each batch has only a few, so treat it as rough.`;
+  const o=[...DATA.earlier.map(([n,v])=>[esc(n),[['g',n,v]],min(v)]),['This batch',[['ec','This batch',DATA.typical]],min(DATA.typical)]];bars('old',o,Math.max(DATA.typical,...DATA.earlier.map(e=>e[1])),'min');
+}else $('s-old').remove();
+$('tb').innerHTML='<tr><th>Round'+K.map(k=>'<th>'+k[1]).join('')+'<th>Total</tr>'+R.map(r=>'<tr><td>'+r.n+r.v.map(v=>'<td>'+v.toFixed(1)).join('')+'<td>'+r.tot.toFixed(1)+'</tr>').join('');
+document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('alt',i%2));
+$('b-all').onclick=()=>draw(true);$('b-notes').onclick=()=>draw(false);draw(false);
+const tp=$('tip'),show=e=>{const t=e.target.closest?.('[data-t]');tp.hidden=!t;if(t){tp.textContent=t.dataset.t;tp.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-tp.offsetWidth-8))+'px';tp.style.top=Math.max(8,e.clientY-46)+'px'}};
+addEventListener('pointermove',show);addEventListener('pointerdown',show);addEventListener('scroll',()=>tp.hidden=true,{passive:true});
+}
+</script>
+</body>
+</html>
