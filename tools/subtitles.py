@@ -26,7 +26,7 @@ A font file in brands/<brand>/fonts/ is used without installing it. burn stops i
 Needs an ffmpeg built with libass: the default one (Homebrew ffmpeg-full) has it.
 """
 import sys, os, json, subprocess, tempfile, re, shutil
-sys.path.insert(0, os.path.dirname(__file__)); from _common import *
+sys.path.insert(0, os.path.dirname(__file__)); from _common import *; import _cache
 
 FFMPEG_ASS = "ffmpeg"
 def ass_color(h):   # "#RRGGBB" -> ASS &H00BBGGRR
@@ -105,11 +105,15 @@ def word_times(clip, caps):
         wav = os.path.join(tmp, f"{k}.wav"); lead = min(a, 0.15)
         subprocess.run(["ffmpeg","-v","error","-y","-ss",f"{a-lead:.3f}","-i",clip,"-t",f"{b-a+lead+0.1:.3f}","-vn","-ac","1","-ar","16000",wav], check=True)
         jobs.append([wav, re.sub(r"\{.*?\}", "", text).replace("\\N", " ").split()])
-    json.dump(jobs, open(os.path.join(tmp, "jobs.json"), "w"))
-    r = subprocess.run([vpy, os.path.join(tools, "align.py"), "--batch", os.path.join(tmp, "jobs.json")], capture_output=True, text=True, env=env)
-    if r.returncode: sys.exit("align.py failed:\n" + r.stderr[-2000:])
+    keys = [_cache.key("caption 1", _cache.file_hash(wav), words, _cache.code("align.py")) for wav, words in jobs]; found = [_cache.get("captions", k) for k in keys]
+    new = [i for i, f in enumerate(found) if f is None]       # only captions whose sound or words changed are timed again
+    if new:
+        json.dump([jobs[i] for i in new], open(os.path.join(tmp, "jobs.json"), "w"))
+        r = subprocess.run([vpy, os.path.join(tools, "align.py"), "--batch", os.path.join(tmp, "jobs.json")], capture_output=True, text=True, env=env)
+        if r.returncode: sys.exit("align.py failed:\n" + r.stderr[-2000:])
+        for i, got in zip(new, json.loads(r.stdout)): found[i] = got; _cache.put("captions", keys[i], got)
     out = []
-    for (a, b, text), (_, words), got in zip(caps, jobs, json.loads(r.stdout)):
+    for (a, b, text), (_, words), got in zip(caps, jobs, found):
         lead = min(a, 0.15)
         if all(g is None for g in got[1:]) and len(got) > 1: print(f"note: words spaced evenly, not placed: {text}")
         ts_ = [None if g is None else min(max(g + a - lead, a), b) for g in got]

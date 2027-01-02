@@ -149,7 +149,7 @@ old lines: cutting is good, and no cut has to be justified.
   English, does it say what you mean, and did they mean it too? The producer doesn't make one up in a brief.
 - **Each beat once, each line once**, in its best take. The one exception is a joke's hook line (`hooks`). Out of order is fine, and so is merging two moments that make the same point.
   **Reordering mustn't change what someone meant.** If a line will now answer something it didn't answer live, it must still be fair to them; tell the producer, who tells the creator.
-- **Real words only.** Quote the transcript or label a pickup.
+- **Real words only.** Quote the transcript or label a pickup. To check exact words, give `tools/words.py` every stretch in one command.
 - **Real audio over another shot** is fine when the speaker's mouth isn't visible and the picture is from the same scene. Say so to the producer.
 - **Show, don't only tell.** Add a ≤4-word picture note where a beat is better shown.
 - **Lines read from chat** play as the speaker's own, unless chat is part of the story: cut the question, cover the glance down.

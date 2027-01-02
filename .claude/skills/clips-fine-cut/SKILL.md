@@ -32,7 +32,7 @@ The numbers here are starting points. A brand's notes hold the ones its creator 
 - Keep the speaker's laugh after a punchline (`[laugh]` lines, or `tools/.venv/bin/python tools/sounds.py find <date> laugh`).
 
 ## Exact cut points
-- `tools/words.py` around every join. The out point is on the beat: never before the end of the last word kept, and at least two frames before the next word.
+- `tools/words.py --fresh` around every join, all the joins in one command. The out point is on the beat: never before the end of the last word kept, and at least two frames before the next word.
   With no beat to cut on, it's the end of the last word kept plus the air in "Pacing". The in point is the start of the first word kept.
 - **Then run `tools/join-check.py`** on every cut, and settle each flag before anyone sees the render (README, "Join check"). Trimmed ums, stutters and
   cuts inside a sentence are where it finds the most.
@@ -77,7 +77,8 @@ Pass each shot's choice to clips-vertical: what's in the frame, how it's arrange
    `tools/render-check.py <date> <slug> --draft <scratchpad>/draft.mp4 --wide` for the tighten pass and story check. When those pass,
    go on to clips-vertical; the fine cut has no 16:9 render of its own. The timeline is
    the edit from here on: word swaps, room tone and extra audio layers go into it, never onto a rendered file. Log every command in edit.txt.
-2. **Settle the technical check** (`render-check.py --finish` runs it), all of it, even though the rough cut passed: every new join is a new chance to clip a word.
+2. **Settle everything you can before the full render** (README, "One full render"): sync, cuts, framing and the captions' wording, on drafts.
+   **Then settle the technical check** (`render-check.py --finish` runs it), all of it, even though the rough cut passed: every new join is a new chance to clip a word.
 3. Lip sync: `--finish` checks every frame. If it flags a shot, or a viewer says it looks off, measure it with `tools/sync-segments.py` on a 16:9 render.
 4. A contact sheet across each cutaway.
 5. Hand to clips-vertical with the ranges and a note per segment of who or what is in frame and where it moves, and

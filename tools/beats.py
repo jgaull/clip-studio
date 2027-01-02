@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The beats in a stretch of a recording: where each phrase ends, and what happens next in the picture and the sound.
 
-Usage: tools/beats.py <date> <start> <end> [--all]      (a few seconds to a minute; stream times like 1:48:49.5)
+Usage: tools/beats.py <date> <start> <end> [<start> <end> ...] [--all]      (each a few seconds to a minute; stream times like 1:48:49.5)
+Ask for several stretches in one command: they're measured at the same time.
 
 A cut feels right where the speaker moves on: the next line starts, a smile comes or goes, the head turns away, the eyes drop.
 For every pause between phrases this lists those moments in order, in stream time, with how long after the last word each one comes:
@@ -32,6 +33,7 @@ A small, turned or badly lit face is measured loosely, and a talking mouth chang
 candidate and look at the frames around the one you'd cut on. Times are good to about a frame.
 """
 import os, sys, re, subprocess, tempfile, shutil
+from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import ROOT, source, secs, hms
 import words as W
@@ -186,7 +188,14 @@ def sentence_ends(text, words):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]; everything = "--all" in sys.argv
-    if len(args) != 3: sys.exit(__doc__)
+    if len(args) < 3 or len(args) % 2 == 0: sys.exit(__doc__)
+    if len(args) > 3:
+        scanner(); flag = ["--all"] if everything else []       # built once, before several need it
+        run = lambda w: subprocess.run([sys.executable, os.path.abspath(__file__), args[0], *w, *flag], capture_output=True, text=True)
+        todo = list(zip(args[1::2], args[2::2])); bad = 0
+        with ThreadPoolExecutor(3) as pool:
+            for w, r in zip(todo, pool.map(run, todo)): print(f"\n##### {w[0]}-{w[1]}\n{r.stdout}{r.stderr}".rstrip(), flush=True); bad |= r.returncode != 0
+        sys.exit(int(bad))
     date, S, E = args[0], secs(args[1]), secs(args[2])
     if E - S > 75: sys.exit("at most about a minute at a time: the words are placed less well over longer stretches")
     m = W.measure(date, S, E)

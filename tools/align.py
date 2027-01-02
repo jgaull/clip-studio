@@ -38,7 +38,20 @@ def batch(path):
         out.append(row)
     print(json.dumps(out))
 
+def spans(path):
+    """align.py --spans <jobs.json>: [[wav, text], ...] -> per job {words: [[word, start, end], ...], said: [[as written, how many of those words], ...]}.
+    One model load for them all. said is empty where the two can't be matched up."""
+    import whisperx
+    model, meta = whisperx.load_align_model("en", "cpu"); out = []
+    for wav, text in json.load(open(path)):
+        said = [[w, len(spell(w).split())] for w in text.split()]; t = spell(text); audio = whisperx.load_audio(wav)
+        r = whisperx.align([{"text": t, "start": 0.0, "end": len(audio) / 16000}], model, meta, audio, "cpu") if t else {"segments": []}
+        got = [[w["word"], w.get("start"), w.get("end")] for s in r["segments"] for w in s["words"]]
+        out.append({"words": got, "said": said if sum(n for _, n in said) == len(got) else []})
+    print(json.dumps(out))
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--spans": spans(sys.argv[2]); sys.exit()
     if sys.argv[1] == "--batch": batch(sys.argv[2]); sys.exit()
     wav, text = sys.argv[1], spell(sys.argv[2])
     if not text: print("[]"); sys.exit()

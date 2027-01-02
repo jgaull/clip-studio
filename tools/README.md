@@ -89,7 +89,8 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `timeline.py from-ranges/crop/swap/render/show` | The clip's edit as an OpenTimelineIO timeline (`work/NN-slug/timeline.otio`), with real tracks: V1 picture, A1 dialogue, A2+ patches and room tone. Converts a make-select.sh ranges string, sets crop pans, swaps a word on A1, renders `<kind>.mp4` + map as make-select.sh does, with the joins' sound filled. Use it for every cut that has a join. See "Timelines (.otio)". |
 | `make-select.sh <date> <NN-slug> <ranges> <crop> "<why>" [kind]` | The export engine. Writes `work/NN-slug/<kind>.mp4` (`select`, `final`, or an intermediate like `tight-16x9`) and appends to `edit.txt`. |
 | `phrases.py <date> <start> <dur> [min_gap]` | Phrase map: each phrase transcribed from its own audio, with the gaps between them. Use it to plan the cut. |
-| `words.py <date> <start> <end>` | Each word's real start and end (forced alignment + loudness), and the gaps between. Cut on these. Flags gaps that hold sound (beeps, ums, laughs) and prints the whole-stream transcript lines for the window. See "Word timing". |
+| `words.py prepare <date> <start>-<end> [...]` | Times whole moments once, right after the pitches, so every later lookup in them is instant. See "Word timing". |
+| `words.py <date> <start> <end> [<start> <end> ...] [--fresh]` | Each word's real start and end (forced alignment + loudness), and the gaps between. Cut on these. Flags gaps that hold sound (beeps, ums, laughs) and prints the whole-stream transcript lines for the window. See "Word timing". |
 | `split-crop.py <timeline.otio> <recording> '<json>'` | Several crop moves inside one shot, e.g. panning between two people. JSON: `{"seg":[[t_end or null,x0,x1],...]}`, seg from 1, t_end in stream seconds. Run with `tools/.venv-align/bin/python`, then `timeline.py render`. |
 | `render-check.py <date> <slug> --finish`, `<kind> [--wide]`, `--file <video>` or `--draft <video>` | **Use this for every render.** Renders and runs the whole technical check, overlapping everything that can. See "Technical check". |
 | `screen-text.py <date> "<ranges>" [--area x,y,w,h]` | Reads what's written on the screen (chat, typed replies, pop-ups) around moments you're using. Never the whole recording. Local. |
@@ -340,6 +341,11 @@ Tested 2026-12-16 on 7 known-bad joins against hand-measured edges: ends within 
 together (whisper.cpp 70–340 ms, stable-ts 70–280 ms, raw WhisperX 40–95 ms). In a pause an end can land up
 to ~0.1 s late (harmless). A start after a soft consonant can land late ("for" was 0.09 s late once), so listen to in points that start on "f", "s", "th" or "h".
 
+**Shared timings.** `words.py prepare` splits each moment at its quietest points into pieces of about 25 s, times them four at a time, and keeps them. Lookups of 8 s or more inside them are then instant and say SHARED.
+- **For finding and choosing lines, not for cut points.** Tested 2027-01-01 around 23 real cuts: 76% of edges within 20 ms of a fresh measurement, against 84% for two fresh ones of slightly different stretches.
+  For a cut use `--fresh` or a stretch under 8 s. beats.py, join-check.py and the short stretches are always fresh.
+- **Ask for everything in one command** (`words.py` and `beats.py` take several stretches): three run at once. Four 20 s stretches took 26 s in a loop and 10 s together.
+
 - **Setup:** `tools/setup.command` builds `tools/.venv-align` with Python 3.12 (torch had no wheels for 3.14). The first run downloads the aligner model (~360 MB) to ~/.cache; words.py
   points `SSL_CERT_FILE` at certifi's bundle, since the system Python's certificates failed the download.
 - **Word swaps inside running speech** (2026-12-16, clip 08 "car"->"bike"): words.py's edges were not good enough here.
@@ -402,6 +408,12 @@ It exits 0 with nothing flagged, 1 with flags to look at, and 2 when something c
 counts as checked. `--finish` makes the vertical straight from the timeline: picture and layers, blurs, captions, loudness, checks. **A fine cut needs no 16:9 render.**
 Timed 2026-12-31 on a 32 s clip with 15 shots: 20 s from trimming a shot to the finished, checked file.
 
+**One full render.** Aim for one `--finish` per clip per round. In one batch, 4 clips took 18 in a round, mostly to try one fix at a time. Before it:
+- **Sync:** run `lip-delay.py` on a `--draft --wide`; it reads a draft as well as a full render. Correct it there.
+- **Cuts and framing:** on drafts. `join-check.py <date> <slug>` reads the timeline, so it needs no render at all.
+- **Captions:** proofread the text and its times on the timeline (`timeline.py captions`).
+- Then `--finish`. If it raises flags, fix **all** of them before running it again. The last version still gets the whole check, every time.
+
 What it runs, and what you still do yourself:
 
 1. `join-check.py`: no clipped words or scraps ("Join check").
@@ -415,7 +427,7 @@ the numbers show. If they don't settle it, treat it as real.
 
 ## Saved results
 
-The tools keep finished work in `~/Library/Caches/clip-studio/` and reuse it when nothing that went into it changed: transcriptions (`whisper-limited.py`), word edges (`words.py`),
+The tools keep finished work in `~/Library/Caches/clip-studio/` and reuse it when nothing that went into it changed: transcriptions (`whisper-limited.py`), word edges (`words.py`), caption word times (`subtitles.py`),
 screen text, and each finished shot (`timeline.py render`, newest 8 GB). Results are filed by the sound or file, the settings and the tool, so a changed clip never gets an old answer.
 - **So redo only what changed.** One trimmed shot: run `render-check.py` again, and only that shot is drawn. A sound change draws nothing. A caption fix: change the caption on the timeline and run `--finish`.
 - `CLIP_NO_CACHE=1` in front of a command does everything from scratch. Deleting the folder is safe.

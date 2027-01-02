@@ -62,6 +62,8 @@ moments that only work by giving away where someone on the stream lives or how t
      action are, never a default centre.
    - `tools/make-select.sh <date> NN-slug "<in>-<out>" <crop_x> "<why: the pitch in one line, with the best quote>"`.
      One continuous range with handles; nothing is cut yet.
+   - **Time the words once, for everyone:** `tools/words.py prepare <date> <start>-<end> ...`, one command with every pitch's range and its other takes (about a minute for 12 minutes of
+     sound). Run it in the background while the writers are briefed; their lookups are then instant.
    - Add to `edit.txt`: the pitch text and `[rough cut started <date>]`.
    - If the recording shows a chat or other text, run `tools/screen-text.py` on this clip's range and save it as `screen.txt` in its folder, for the writer. Only the chosen clips, never the whole recording.
    - Mark any the creator drops as `[dropped <date>]` in `pitches.md`.

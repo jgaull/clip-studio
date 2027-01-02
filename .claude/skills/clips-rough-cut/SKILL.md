@@ -43,7 +43,8 @@ In: `script.md`. Out: `coverage.md` in the clip folder, and a status per beat in
 1. **Pickups** not yet recorded: a silent placeholder of about the line's length over its planned picture, with `VO: ...` on screen.
    Once recorded, cut them in like any take and note them in `edit.txt`. Leave the placeholder as a gap on A1.
 2. Map each take with `tools/phrases.py`, then run `tools/beats.py` over it and place every out point as in "Cut on the beat" below.
-   `tools/words.py` and "Exact cut points" in clips-fine-cut keep the words whole.
+   `tools/words.py` and "Exact cut points" in clips-fine-cut keep the words whole. **Give either tool every stretch in one command**, not a loop: they're measured at the same time.
+   Lookups marked SHARED are for choosing lines; take the cut points from beats.py, or words.py with `--fresh`.
    **Never build a line from separate moments until the writer has approved its exact words.**
    **If the audio sync check found the sound late or early** (`work/producer-notes.md`), measure near this clip with `tools/lip-delay.py` and correct it on the timeline before the first draft (README, lip sync). The creator never sees it out of sync.
 3. Render 16:9 from a timeline, not make-select.sh, which leaves a tiny hole in the sound at every join: `tools/timeline.py from-ranges <date> <slug> "<ranges>" wide`, then
