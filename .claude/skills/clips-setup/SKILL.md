@@ -65,7 +65,7 @@ and draft answers for them to correct: that's quicker than a blank page. Skip an
 5. **How they like to work.** Phone or computer, how much detail, which checkpoints, who else approves.
 6. **Accounts.** Platforms and handles, how often to post, Metricool or by hand, examples of post captions they've written.
 
-**Don't ask about the style of the on-screen captions.** The first video uses the studio's default, and they're offered their own style once they've seen it on a real clip
+**Don't ask about the style of the on-screen captions.** During the first video they're offered a style based on clips they've already posted, or the studio's default
 (clips-subtitles, "The first video"). If they bring it up, say that, and save what they said or sent in `brands/<slug>/notes/subtitles.md`.
 
 ## 3. Fill in the brand

@@ -174,8 +174,8 @@ clips-media (ingest, transcripts), slow            meanwhile: ask the creator fo
    - **Otherwise, blur children's faces only.** No other plates, no adults, nothing else, unless the creator asks for that specific blur. If a
      child's face is recognisable, blur it on the vertical `final.mp4` before subtitles: `tools/plateblur.py … src final.map.tsv`, checked frame by frame, each command logged in `edit.txt`.
    - **clips-audio**, then **clips-subtitles**. Any other cleanup you spot.
-   - **No `captions` in the brand's `config.json`:** caption in the default style, and when you show that first final cut, offer to set up their own (clips-subtitles, "The first
-     video"). Don't raise it earlier.
+   - **No `captions` in the brand's `config.json`:** during the rough cut, look at clips the creator has already posted and offer their own style along with the rough cuts
+     (clips-subtitles, "The first video"). Nothing to go on, or no answer: caption in the default style, and offer with the first fine cut.
    - A later note that changes picture or timing: change that shot on the timeline (`timeline.py trim` / `insert` / `remove` / `move`) and run `render-check.py --finish`. Added sounds, pictures,
      captions and blurs move with it. **Never rebuild a timeline, or hand-place anything by time, in a round of notes.**
 8. **🛑 Fine cut approval.** A clip is done only when the creator approves the finished file. Never claim approval they didn't give. Then:

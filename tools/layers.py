@@ -178,7 +178,7 @@ def trim(tl, path, n, new_in=None, new_out=None):
         if d < .05: sys.exit(f"that leaves nothing of shot {n}")
         set_range(last, sec(last.source_range.start_time), d)
     D = sum(map(dur, a)); nf = math.ceil((D + extra) * FPS - .03); fs = [round(dur(c) * FPS) for c in vs]
-    new = [fs[0] - head, *fs[1:]] if len(fs) > 1 else fs; new[-1] = nf - sum(new[:-1])
+    new = [fs[0] - head, *fs[1:]] if len(fs) > 1 else fs[:]; new[-1] = nf - sum(new[:-1])
     if min(new) < 1: sys.exit("that removes a whole shot: use remove")
     for c, o, k in zip(vs, fs, new): c.source_range = TR(c.source_range.start_time, otio.opentime.RationalTime(k, FPS)); respan(c, o / FPS, k / FPS)
     if nf / FPS - D > 1e-7: a.append(gap(nf / FPS - D))
@@ -291,7 +291,7 @@ def captions_out(tl):
     return [f"{p:.2f} {p + d:.2f} {c.metadata[NS]['text']}" for t in side_tracks(tl) if t.kind == CAPTIONS for k, c, p, d, _, _ in T.items(t) if k == "clip"]
 
 # ---------------------------------------------------------------- the commands
-COMMANDS = ("trim", "insert", "remove", "move", "add-sound", "add-picture", "attach", "detach", "captions", "sound", "blur")
+COMMANDS = ("trim", "insert", "remove", "move", "add-sound", "add-picture", "attach", "detach", "captions", "sound", "blur", "grade")
 def edit(cmd, a):
     o = lambda n, d=None, flag=False: T.opt(a, n, d, flag)
     path = a.pop(0) if a and not a[0].startswith("--") else sys.exit(T.__doc__); said = " ".join([cmd, *a]); tl = otio.adapters.read_from_file(path)
@@ -317,7 +317,8 @@ def edit(cmd, a):
         else:
             show, into = rect(o("--show") or "", "--show", 1920 if not file else 99999, 1080 if not file else 99999), rect(o("--put") or "", "--put", 1080, 1920)
             if abs(show[2] / show[3] / (into[2] / into[3]) - 1) > .02: notes.append(f"{name!r} is stretched by {abs(show[2] / show[3] / (into[2] / into[3]) - 1) * 100:.0f}%")
-            p = {"show": show, "put": into}; lift = o("--lift")
+            p = {"show": show, "put": into}; lift = o("--lift"); pw = o("--put-wide")
+            if pw: p["put_wide"] = rect(pw, "--put-wide", 1920, 1080)      # only these show in a 16:9 render
             if same: p["same"] = True
             if lift: p["lift"] = [float(v) for v in lift.split(",")]
             if o("--lighten", flag=True): p["lighten"] = True
@@ -335,6 +336,10 @@ def edit(cmd, a):
             if file: c.media_reference = ref(path, file, None, 0, sec(c.source_range.end_time_exclusive()))
         if fi is not None: md(cl[0])["fade_in"] = float(fi)
         if fo is not None: md(cl[-1])["fade_out"] = float(fo)
+    elif cmd == "grade":
+        if len(a) != 2 or any(x in a[1] for x in ";[]"): sys.exit('grade <file.otio> <shot> "<one ffmpeg filter chain>", or "" to take it off')
+        m = md(S[pick(S, a[0])]["c"]); m.pop("grade", None)
+        if a[1]: m["grade"] = a[1]
     elif cmd == "captions": print(f"{captions_in(tl, open(a[0]).read().splitlines())} captions, attached to their words")
     elif cmd == "blur":
         if len(a) != 2 or any(len(e.split(",")) != n for v, n in zip(a, (3, 5)) for e in v.strip(";").split(";")): sys.exit('a blur is "t,x,y;..." then "t0,t1,w,h,r;...", as in plateblur.py')

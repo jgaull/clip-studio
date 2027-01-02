@@ -97,13 +97,14 @@ Footage that's already vertical needs no clips-vertical crop, so it needs its ow
 | `join-check.py <date> <slug or "ranges"> [--pics <dir>]` | Finds audio cuts that land inside a sound: clipped words and leftover scraps. Run with `tools/.venv-align/bin/python`. See "Join check". |
 | `picture-check.py <date> <slug> [--sheet <file.png>]` | Lists every shot whose picture and sound come from different moments, with frames to look at. Run with `tools/.venv-align/bin/python`. See "Picture check". |
 | `sync-check.py <clip> <source> <src_start> <crop_x> [t]` | Lip-sync of one point: which source frame and which source audio a clip moment came from. |
+| `lip-delay.py <video> <start>-<end> [...]` | Audio sync check: is the sound late or early against the speaker's mouth, in the recording itself? The only sync check that catches a recording that was already out of sync. Run with `tools/.venv-align/bin/python`. |
 | `sync-segments.py <date> <wide.mp4> "<ranges>"` | Runs sync-check on every on-camera segment of a 16:9 render. |
 | `frame-check.py <clip.mp4>` | Lists repeated (frozen) frames. A finished cut should list none. |
 | `motion-scan.py <date> <start> <dur> <w:h:x:y>` | Finds moments when something moves through one part of the frame (B-roll hunting). |
 | `normalize-audio.py <clip.mp4> [target_db] [--dry-run]` | Peak-normalizes to 0 dB like Premiere, reports where the peak is, encodes the audio once, copies the video. See clips-audio. |
 | `isolate-voice.py measure/make <clip>` | How far a voice stands above the background, and the fix when it's under 10 dB: macOS voice isolation, with the original kept quietly underneath. Local. Run with `tools/.venv-align/bin/python`. See clips-audio. |
 | `mumble.py <date or file> <start> <end> [--names "..."]` | One unclear moment, transcribed six ways, then it stops: what most tries agree on, both readings if they split, or UNCLEAR, plus a sound file to listen to. For names, handles and on-screen lines only. Run with `tools/.venv-align/bin/python`. |
-| `subtitles.py draft/burn` | Drafts captions from a clip's audio, then burns them in the brand's style, optionally a few words at a time with a box on the word being spoken (`words_per_caption`, `highlight`) (uses fonts in `brands/<brand>/fonts/`, stops if the font is missing; needs libass, which the default ffmpeg has). See clips-subtitles. |
+| `subtitles.py draft/burn` | Drafts captions from a clip's audio, then burns them in the brand's style, optionally a few words at a time with a box on the word being spoken or that word in a colour (`words_per_caption`, `highlight`, `highlight_text`), or all in capitals (`uppercase`) (uses fonts in `brands/<brand>/fonts/`, stops if the font is missing; needs libass, which the default ffmpeg has). See clips-subtitles. |
 | `review-page.py <out_dir> ...` | Builds the review page: web copies of the videos, the page, and the line spoken at every moment, so each note names its line. |
 | `time-report.py draft/build <date>` | A page of charts showing where the time went on a batch: who was waited on, commands or thinking, each round, redone work. See "Time report". |
 | `contact-sheet.sh <video> <out.jpg> <cols> <vf> <w> <h> <t...>` | Tiles frames with a red thirds grid. For framing checks, B-roll hunting and picture quality. |
@@ -206,7 +207,8 @@ tools/timeline.py captions <timeline.otio> captions.txt                 # attach
 - **Settle every `LOOK` line an edit prints**: a voice that now runs over the next shot, a caption that lost some of its words, something removed with its shot.
 - `--on <shot> --at -0.3` starts something 0.3 s before its shot, for sound leading into a join. `--until <shot>` stretches with the cut; `--for` keeps its length, which a spoken line needs.
 - Older timelines get attachments at their first edit, by the join each sound covers or leads into. Check with `show`; fix one with `attach`. Each edit keeps the version before it as `timeline.prev.otio`.
-- Added pictures show in the vertical only. Blurs don't reach inside them: plateblur.py names any it skipped, so look there yourself.
+- A shot that's hazier or darker than its neighbours: `timeline.py grade <timeline.otio> <shot> "<ffmpeg filters>"`. It changes that shot only, before captions.
+- Added pictures show in the vertical only, unless `--put-wide x,y,w,h` gives them a place in the 1920x1080 picture too (a title in a rough cut: a transparent .png with `--file`). Blurs don't reach inside them: plateblur.py names any it skipped, so look there yourself.
 
 **Format** (readable JSON; `tools/timeline.py show` prints it one line per item):
 - One media reference: the stream recording, as a URL relative to the .otio (`../raw/<recording>.mp4`).
@@ -461,7 +463,11 @@ look at the sheet: scenery, a wave or someone listening is fine. Pictures laid o
 2. **Repeated frames:** `frame-check.py` should report none, except the holds make-select.sh notes over a
    dropped-frame gap in the source (the source freezes there too). To check a *source* stretch, the scan needs
    `-fps_mode passthrough`, or it gives false zeros.
-3. **Lip sync:** `picture-check.py` first, for shots that were never in sync. `render-check.py` compares every frame's time with its sound's. To measure a file itself, `sync-segments.py` on a 16:9 render. Expect 0–10 ms (picture slightly ahead, growing
+3. **Lip sync, the recording:** the checks below compare a render with its recording, so they pass when the recording itself is out of sync. Run `lip-delay.py` on a talking-to-camera stretch near each clip
+   (a live stream's delay can change along the way), and again on the render. Over about 60 ms: in the timeline, show each of those shots' picture from that much earlier than its sound (later, if the sound is early).
+   `picture-check.py` and `render-check.py` then list the shots as being from another moment; settled when the gap is the correction.
+   Then prove the fix on the render: step through 3 or 4 clear P/B sounds. The lips should leave closed 0–60 ms before the burst, never after it.
+   **Lip sync, the render:** `picture-check.py` first, for shots that were never in sync. `render-check.py` compares every frame's time with its sound's. To measure a file itself, `sync-segments.py` on a 16:9 render. Expect 0–10 ms (picture slightly ahead, growing
    ~1 ms per second through a segment); over 20 ms means something is wrong. sync-check.py places source
    frames by their real timestamps since 2026-12-13; before that it counted k/30 from the seek point and read
    up to a frame high, which is where the "steady +33 ms" readings on clips 01 and 02 came from.

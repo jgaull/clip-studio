@@ -18,6 +18,8 @@ the space left on each side.
 Two optional keys: highlight "#RRGGBB" puts a box behind each word as it's spoken, and words_per_caption shows
 that many words at a time (split at burn, so the captions file stays in whole phrases). Either one times the
 words with the aligner (tools/.venv-align).
+highlight_text "#RRGGBB" colours the word being spoken instead of boxing it, timed the same way. uppercase true burns
+everything in capitals; the captions file keeps its normal spelling.
 Three more optional keys: glow "#RRGGBB" puts a soft glow behind the letters, glow_size is how far it reaches (default 24),
 and thicken makes thin letters bolder by that many pixels a side.
 A font file in brands/<brand>/fonts/ is used without installing it. burn stops if the font can't be found.
@@ -147,13 +149,19 @@ def chunks(words, n):
 
 def spoken_events(clean, caps):
     """Dialogue lines for a brand with highlight and/or words_per_caption."""
-    hl, n, ev = CAP.get("highlight"), CAP.get("words_per_caption"), []
+    hl, n, ev, lit = CAP.get("highlight"), CAP.get("words_per_caption"), [], CAP.get("highlight_text")
+    up = str.upper if CAP.get("uppercase") else str
     for (a, b, text), words in zip(caps, word_times(clean, caps)):
         tags = "".join(re.findall(r"\{.*?\}", text)); at = place(text)
         pos = at or "".join(re.findall(POS_TAG, text))   # outside the f-string: nested quotes need Python 3.12
         for c in (chunks(words, n) if n else [words]):
-            show = " ".join(w[0] for w in c)
-            ev.append(f"Dialogue: 1,{ts(c[0][1])},{ts(c[-1][2])},BC,,0,0,0,,{at}{tags}{show}")
+            c = [(up(w), s, e) for w, s, e in c]; show = " ".join(w[0] for w in c)
+            if lit:                           # the whole caption once per word; every word gets a colour tag, so nothing shifts as the colour moves
+                for i, (_, s, e) in enumerate(c):
+                    if ts(s) == ts(e): continue
+                    t = " ".join(r"{\1c%s&}%s" % (ass_color(lit if j == i else CAP["color"]), x[0]) for j, x in enumerate(c))
+                    ev.append(f"Dialogue: 1,{ts(s)},{ts(e)},BC,,0,0,0,,{at}{tags}{t}")
+            else: ev.append(f"Dialogue: 1,{ts(c[0][1])},{ts(c[-1][2])},BC,,0,0,0,,{at}{tags}{show}")
             if hl:
                 for i, (w, s, e) in enumerate(c):
                     if e - s < 0.01: continue
@@ -171,11 +179,12 @@ def burn(clean, captions, out):
             f.write(f"Style: HL,{CAP['font']},{CAP['size']},&H00FFFFFF,&H00FFFFFF,{ass_color(CAP['highlight'])},&H00000000,"
                     f"0,0,0,0,100,100,0,0,3,{CAP.get('highlight_pad', 6)},0,5,{CAP['margin']},{CAP['margin']},0,1\n")
         f.write(STYLE + "\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
-        spoken = CAP.get("highlight") or CAP.get("words_per_caption")
+        spoken = CAP.get("highlight") or CAP.get("highlight_text") or CAP.get("words_per_caption")
         if spoken:
             f.write("\n".join(spoken_events(clean, [(float(a), float(b), t) for a, b, t in (l.split(" ", 2) for l in lines)])) + "\n")
         for l in ([] if spoken else lines):
             a, b, text = l.split(" ", 2)
+            if CAP.get("uppercase"): text = re.sub(r"(\{.*?\}|\\N)|([^{\\]+)", lambda m: m[1] or m[2].upper(), text)
             event = f"Dialogue: 1,{ts(float(a))},{ts(float(b))},BC,,0,0,0,,{place(text)}{text}"
             f.write("\n".join(glow_layers(event) + [event]) + "\n")
     # a brand can carry its own font files in brands/<brand>/fonts/, so nobody has to install them; copied next to

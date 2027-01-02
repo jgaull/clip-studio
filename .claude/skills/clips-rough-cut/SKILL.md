@@ -45,6 +45,7 @@ In: `script.md`. Out: `coverage.md` in the clip folder, and a status per beat in
 2. Map each take with `tools/phrases.py`, then run `tools/beats.py` over it and place every out point as in "Cut on the beat" below.
    `tools/words.py` and "Exact cut points" in clips-fine-cut keep the words whole.
    **Never build a line from separate moments until the writer has approved its exact words.**
+   **If the audio sync check found the sound late or early** (`work/producer-notes.md`), measure near this clip with `tools/lip-delay.py` and correct it on the timeline before the first draft (README, lip sync). The creator never sees it out of sync.
 3. Render 16:9 from a timeline, not make-select.sh, which leaves a tiny hole in the sound at every join: `tools/timeline.py from-ranges <date> <slug> "<ranges>" wide`, then
    `tools/render-check.py <date> <slug> --draft <scratchpad>/draft.mp4 --wide`. Send its transcript (sounds marked) and a contact sheet for the writer's **tighten pass**, make those
    cuts, draft again, then send it for the **story check**.

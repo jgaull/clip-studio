@@ -104,9 +104,13 @@ All editing uses the converted copy. Once it passes its checks, the ingest scrip
 Extract with `aresample=async=1:first_pts=0` (README, "Audio clock"). Recordings can have
 dropouts; without the gap filling, a transcript has run up to 1.4 s ahead of the picture and every cut clipped words. For a new source, verify the clock at a few points across the stream.
 
+**Audio sync check: is the sound late or early against the speaker's lips?** Check every new recording: a live stream can arrive out of sync either way, and every check that compares a clip with its recording will pass it.
+Pick three or four stretches, spread over the recording, of about a minute with one person talking to the camera (`visual.tsv` lists faces), and run `tools/lip-delay.py` on them (README, "Checks every render gets", lip sync).
+If it's off, write the numbers, late or early, and times in `work/producer-notes.md`, and say so in the report. The gap can change along the way, so the editor measures again near each clip. Nobody talks to the camera? Say it wasn't checked.
+
 ### 4. Transcribe
 whisper large-v3-turbo; the commands are in the README. Make the compact `transcript.txt`.
 
 ### 5. Report
-The file name, size, duration, format, whether the backup is in place, the transcript location, and anything unusual (split files, a
+The file name, size, duration, format, whether the backup is in place, the transcript location, the audio sync check's result, and anything unusual (split files, a
 different frame rate, audio gaps, joined runs and where the joins are). New facts about this creator's equipment go in `brands/machine.md`.

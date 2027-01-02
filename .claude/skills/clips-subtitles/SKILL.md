@@ -14,9 +14,11 @@ step of it. (Skip this if you're a sub-agent the producer briefed for this step.
 Every posted clip gets burned-in captions. **The style is `captions` in `<brand>/config.json`** (font, size, colours, shadow, outline,
 position, margins; pixels on a 1080x1920 frame). Once the creator has approved a style, don't change it without asking.
 
-**The first video: use the default style.** No `captions` in `config.json` means this brand hasn't chosen one, and the tools use the default. Don't ask about style before the
-creator has seen a finished cut, and don't hold the cut up for it. A sub-agent reports "default caption style used", so the producer can make the offer:
-- **With the first final cut**, say something like: "The captions are in our default style. If you'd like your own, I can help you set one up, or we can keep these."
+**The first video: look for their own style first.** No `captions` in `config.json` means this brand hasn't chosen one. During the rough cut, the producer looks at clips the creator has already posted:
+- **Their captions have a look of their own:** render two or three candidates over a frame of this batch and offer them with the rough cuts, in the same message as everything else you need. Save the pick as
+  `captions` in `config.json` before the first fine cut.
+- **No posted clips, no clear style, or no answer:** use the default and don't hold the cut up. A sub-agent reports "default caption style used", so the producer can make the offer below.
+- **With the first fine cut in the default style**, say something like: "The captions are in our default style. If you'd like your own, I can help you set one up, or we can keep these."
 - **They want their own** (or leave notes on how the captions look): ask for a screenshot of captions they like, theirs or someone else's, and check `notes/subtitles.md` for
   anything they said during setup. Render two or three candidates over a frame of their clip, side by side with the screenshot, measuring pixels rather than guessing.
   They pick; save it as `captions` in `config.json`, then burn this batch again from the clean renders ("Redoing a subtitled clip").

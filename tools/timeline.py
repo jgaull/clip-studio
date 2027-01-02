@@ -37,11 +37,12 @@ Changing a cut (layers.py). Everything after it moves along: added sounds, added
   sound <file.otio> <shot> [--db N] [--fade-in S] [--fade-out S] [--file voice.flac]      the shot's own sound
   add-sound <file.otio> --name N --on <shot> [--at S] (--for S | --until <shot|end> [--until-at S]) [--from T] [--file F] [--db N] [--fade-in S] [--fade-out S]
   add-picture <file.otio> --name N --on <shot> [--at S] (--for S | --until ...) (--from T [--file F] | --same) --show x,y,w,h --put x,y,w,h
-              [--track V3] [--lift floor,gain] [--lighten]
-      --show is the part of the source, --put where it goes in the 1080x1920 video. --same: the shot's own picture at that moment. --file can be a still.
+              [--put-wide x,y,w,h] [--track V3] [--lift floor,gain] [--lighten]
+      --show is the part of the source, --put where it goes in the 1080x1920 video, --put-wide where in a 16:9 render (without it, 16:9 leaves it out). --same: the shot's own picture at that moment. --file can be a still.
       --lift brightens everything above a floor; --lighten keeps whichever is brighter (pale text over a dark box).
   attach <file.otio> "<name>" [--on shot] [--at S] [--for S | --until shot]  |  detach <file.otio> "<name>"
   captions <file.otio> <captions.txt>     puts captions on the timeline, each attached to its words; without a file, prints them as they are now
+  grade <file.otio> <shot> "<filters>"    light and colour of one shot, an ffmpeg chain such as "lutyuv=y=val*1.1"; "" takes it off
   blur <file.otio> "<track>" "<boxes>"    a plateblur.py blur this clip needs, done by render-check.py --finish
 """
 import os, sys, json, math, shutil, subprocess, tempfile, datetime, urllib.parse
@@ -500,8 +501,10 @@ def render(otio_path, kind, wide=False, out=None, why="", draft=False):
                 vf = (f"crop={ww}:1080:{L}:0,format=yuv444p,perspective=x0='{dx}':y0=0:x1='{dx}+{ww}':y1=0:"
                       f"x2='{dx}':y2=H:x3='{dx}+{ww}':y3=H:interpolation=cubic:eval=frame,crop=608:1080:0:0,"
                       f"scale=1080:1920:flags=lanczos,format=yuv420p,setsar=1")
+        if c.metadata.get(NS, {}).get("grade"): vf += ",format=yuv444p," + c.metadata[NS]["grade"] + ",format=yuv420p"      # before captions and added pictures
         graph = f"[0:v]trim=start={f6(vpre)},setpts='if(eq(N,0),0,PREV_OUTPTS+max(1,round((PTS-PREV_INPTS)*TB*30))/(30*TB))',trim=end={f6((nf - 0.5) / 30)},{vf}"
-        over = [] if wide else layers.pieces(tl, otio_path, gf / FPS, (gf + nf) / FPS)          # pictures added on V2 and up
+        over = layers.pieces(tl, otio_path, gf / FPS, (gf + nf) / FPS)          # pictures added on V2 and up
+        if wide: over = [dict(p, put=p["put_wide"]) for p in over if p.get("put_wide")]      # 16:9 shows only the ones given a place there
         if over:
             more, files, top = layers.draw(over, (src, vs), 1)
             shots.append(([src, *files], inp + more, f"{graph}[base];{top}{half}[v]"))
